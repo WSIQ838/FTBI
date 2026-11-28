@@ -18,7 +18,7 @@ ROLES={
     "Application Fee Administration":["applicationfeepolicy"],
     "Campus Budget Administration":["campusbudget","campusbudgetrequest"],
     "Finance":["applicationfee","applicationfeeclaim","applicationfeeresolution","paymentadjustment","allocationreduction","paymentdispute","financialholdpolicy","financialhold","ledgerentry","financialaidaward","paymentrequest","invoice","paymentallocation","paymentplan","installment","tuitionschedule"],
-    "Academic Administration":["privatedocument","department","program","term","course","gradecategory","assignmentweight","attendance","learningoutcome","practicum","announcement","calendarevent","libraryresource"],
+    "Academic Administration":["courserepeatpolicy","privatedocument","department","program","term","course","gradecategory","assignmentweight","attendance","learningoutcome","practicum","announcement","calendarevent","libraryresource"],
     "Institutional Reporting":["studentprofile","enrollment","application"],
 }
 class Command(BaseCommand):
@@ -52,3 +52,8 @@ class Command(BaseCommand):
             group,_=Group.objects.get_or_create(name=name)
             group.permissions.set(Permission.objects.filter(content_type__app_label="academics",codename__in=codes))
             self.stdout.write(name)
+
+        cohort_permissions=["view_analyticscohort","add_analyticscohort","view_cohortsnapshot","add_cohortsnapshot"]
+        for name in ["President","Dean","Institutional Reporting"]:
+            Group.objects.get(name=name).permissions.add(*Permission.objects.filter(content_type__app_label="academics",codename__in=cohort_permissions))
+        Group.objects.get(name="Report Reviewer").permissions.add(*Permission.objects.filter(content_type__app_label="academics",codename__in=["view_analyticscohort","view_cohortsnapshot","review_cohort_snapshot"]))

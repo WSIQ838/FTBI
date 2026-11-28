@@ -21,6 +21,8 @@ class WaitlistEntry(models.Model):
         ordering=["joined","pk"]
 
 def prerequisites_met(profile,course,concurrent_courses=()):
+    from .repeat_rules import repeat_allowed
+    if not repeat_allowed(profile,course): return False
     from .services import FinalGrade
     from .operations import TransferCredit
     from .models import Enrollment

@@ -154,3 +154,7 @@ from .prerequisite_exceptions import PrerequisiteException
 from .transcript_delivery import TranscriptDelivery
 
 from .application_fees import ApplicationFeeCheckout
+
+from .repeat_rules import CourseRepeatPolicy
+
+from .cohort_analytics import AnalyticsCohort,CohortMember,CohortSnapshot,CohortSnapshotReview

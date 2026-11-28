@@ -54,7 +54,7 @@ def register(request, pk):
         if existing and existing.active:
             return redirect("student_record")
         if not prerequisites_met(profile,window.course):
-            return HttpResponseForbidden("Prerequisites are not satisfied.")
+            return HttpResponseForbidden("Prerequisite, corequisite or repeat-course rules are not satisfied.")
         queue=WaitlistEntry.objects.filter(course=window.course)
         first=queue.first()
         if Enrollment.objects.filter(course=window.course,active=True).count() >= window.capacity or (first and first.student_id != profile.pk):

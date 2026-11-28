@@ -256,3 +256,9 @@ admin.site.register(TranscriptDelivery,AssessmentRecordAdmin)
 
 from .application_fees import ApplicationFeeCheckout
 admin.site.register(ApplicationFeeCheckout,AssessmentRecordAdmin)
+
+from .repeat_rules import CourseRepeatPolicy
+admin.site.register(CourseRepeatPolicy)
+
+from .cohort_analytics import AnalyticsCohort,CohortMember,CohortSnapshot,CohortSnapshotReview
+for model in [AnalyticsCohort,CohortMember,CohortSnapshot,CohortSnapshotReview]: admin.site.register(model,AssessmentRecordAdmin)

@@ -4,6 +4,7 @@ from django.utils import timezone
 
 
 class PrerequisiteException(models.Model):
+    scope=models.CharField(max_length=16,default="prerequisite",choices=[("prerequisite","Prerequisite/corequisite rules"),("repeat","Repeat-course policy")])
     student=models.ForeignKey("academics.StudentProfile",on_delete=models.PROTECT)
     course=models.ForeignKey("academics.Course",on_delete=models.PROTECT)
     starts=models.DateField()
@@ -21,7 +22,7 @@ class PrerequisiteException(models.Model):
     revoked_at=models.DateTimeField(null=True)
     revocation_reason=models.TextField(blank=True,max_length=2000)
     class Meta:
-        constraints=[models.UniqueConstraint(fields=["student","course"],condition=models.Q(status="pending"),name="one_pending_prerequisite_exception")]
+        constraints=[models.UniqueConstraint(fields=["student","course","scope"],condition=models.Q(status="pending"),name="one_pending_prerequisite_exception")]
 
 
 def snapshot_rules(rules):
@@ -29,10 +30,20 @@ def snapshot_rules(rules):
              "minimum_points":str(rule.minimum_points) if rule.minimum_points is not None else None} for rule in sorted(rules,key=lambda item:item.pk)]
 
 
-def approved_exception(profile,course,rules):
+def approved_snapshot(profile,course,snapshot,scope):
     today=timezone.localdate()
-    snapshot=snapshot_rules(rules)
     if not snapshot: return None
-    for item in PrerequisiteException.objects.filter(student=profile,course=course,status="approved",starts__lte=today,ends__gte=today).order_by("-pk"):
+    for item in PrerequisiteException.objects.filter(student=profile,course=course,scope=scope,status="approved",starts__lte=today,ends__gte=today).order_by("-pk"):
         if item.rule_snapshot==snapshot: return item
     return None
+
+
+def approved_exception(profile,course,rules):
+    return approved_snapshot(profile,course,snapshot_rules(rules),"prerequisite")
+
+
+def exception_snapshot(profile,course,scope):
+    if scope=="repeat":
+        from .repeat_rules import policy_for,policy_snapshot
+        return policy_snapshot(policy_for(profile,course))
+    return snapshot_rules(list(course.prerequisites.all()))

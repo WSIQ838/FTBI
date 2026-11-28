@@ -5,7 +5,7 @@ from django.http import HttpResponse
 from django.shortcuts import render,redirect,get_object_or_404
 from django.utils import timezone
 from django.views.decorators.http import require_POST
-from .prerequisite_exceptions import PrerequisiteException,snapshot_rules
+from .prerequisite_exceptions import PrerequisiteException,exception_snapshot
 from .registrar import StudentProfile
 from .models import Course
 from .operations import AuditEvent
@@ -13,6 +13,7 @@ from .notification_models import notify
 
 
 class ExceptionForm(forms.Form):
+    scope=forms.ChoiceField(choices=PrerequisiteException._meta.get_field("scope").choices)
     student=forms.ModelChoiceField(queryset=StudentProfile.objects.filter(status="active"))
     course=forms.ModelChoiceField(queryset=Course.objects.filter(published=True))
     starts=forms.DateField(widget=forms.DateInput(attrs={"type":"date"}))
@@ -45,11 +46,11 @@ def exceptions(request):
                 course=Course.objects.get(pk=form.cleaned_data["course"].pk)
                 if student.user_id==request.user.pk: return HttpResponse("You cannot propose your own exception.",status=403)
                 if student.status!="active" or not course.published: return HttpResponse("The student or course is no longer eligible.",status=409)
-                rules=snapshot_rules(list(course.prerequisites.all()))
-                if not rules: return HttpResponse("This course has no prerequisite rules to waive.",status=409)
-                if PrerequisiteException.objects.filter(student=student,course=course,status="pending").exists():
+                rules=exception_snapshot(student,course,form.cleaned_data["scope"])
+                if not rules: return HttpResponse("There is no enabled rule of the selected kind to waive.",status=409)
+                if PrerequisiteException.objects.filter(student=student,course=course,scope=form.cleaned_data["scope"],status="pending").exists():
                     return HttpResponse("An exception is already awaiting review.",status=409)
-                data={key:form.cleaned_data[key] for key in ["starts","ends","approval_reference","reason"]}
+                data={key:form.cleaned_data[key] for key in ["scope","starts","ends","approval_reference","reason"]}
                 item=PrerequisiteException.objects.create(student=student,course=course,requested_by=request.user,rule_snapshot=rules,**data)
                 AuditEvent.objects.create(actor=request.user,action="prerequisite_exception_requested",target=str(item.pk))
             return redirect("prerequisite_exceptions")
@@ -76,7 +77,7 @@ def review(request,pk):
         else:
             if item.requested_by_id==request.user.pk: return HttpResponse("Independent review is required.",status=403)
             if item.status!="pending": return HttpResponse("This exception was already reviewed.",status=409)
-            if decision=="approved" and (student.status!="active" or item.ends<timezone.localdate() or not item.course.published or item.ends>item.course.term.ends or item.rule_snapshot!=snapshot_rules(list(item.course.prerequisites.all()))):
+            if decision=="approved" and (student.status!="active" or item.ends<timezone.localdate() or not item.course.published or item.ends>item.course.term.ends or item.rule_snapshot!=exception_snapshot(student,item.course,item.scope)):
                 return HttpResponse("The student, course, dates or rules changed. Reject this request and prepare a new one.",status=409)
             item.status=decision;item.reviewed_by=request.user;item.reviewed_at=timezone.now();item.review_reason=form.cleaned_data["reason"]
         item.save()
