@@ -38,3 +38,7 @@ class AuditEvent(models.Model):
     action=models.CharField(max_length=100)
     target=models.CharField(max_length=150)
     created=models.DateTimeField(auto_now_add=True)
+    def save(self,*args,**kwargs):
+        from django.db import transaction
+        with transaction.atomic():
+            super().save(*args,**kwargs)

@@ -61,6 +61,8 @@ def recover(request):
                 for record in RecoveryCode.objects.select_for_update().filter(user=request.user):
                     if check_password(form.cleaned_data["code"].lower(),record.digest):
                         record.delete()
+                        request.session.pop("ftbi_trusted_browser",None)
+                        request.session.pop("ftbi_mfa_verified_at",None)
                         otp_login(request,device)
                         request.session.cycle_key()
                         AuditEvent.objects.create(actor=request.user,action="recovery_code_used",target="account")

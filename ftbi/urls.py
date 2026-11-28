@@ -170,3 +170,9 @@ urlpatterns += [path("admissions/<int:pk>/fee/checkout/",afc.start,name="applica
 
 from academics import cohort_views as cav
 urlpatterns += [path("reports/cohorts/",cav.cohorts,name="analytics_cohorts"),path("reports/cohorts/<int:pk>/",cav.cohort,name="analytics_cohort"),path("reports/cohort-snapshots/<int:pk>/",cav.snapshot,name="cohort_snapshot"),path("reports/cohort-snapshots/<int:pk>/review/",cav.review,name="review_cohort_snapshot")]
+
+from ftbi import trusted_devices
+urlpatterns += [path("account/trusted-browsers/",trusted_devices.manage,name="trusted_browsers"),path("account/trusted-browsers/<uuid:identifier>/revoke/",trusted_devices.revoke,name="revoke_trusted_browser")]
+
+from academics import sms_views
+urlpatterns += [path("account/sms/",sms_views.preferences,name="sms_preferences"),path("account/sms/withdraw/",sms_views.withdraw,name="sms_withdraw"),path("integrations/sms/inbound/",sms_views.inbound,name="sms_inbound")]

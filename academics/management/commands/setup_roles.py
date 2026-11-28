@@ -14,7 +14,7 @@ ROLES={
     "Academic Advisor":["advisorassignment"],
     "Admissions":["application","applicationnote","admissioninterview","documentverification","privatedocument"],
     "Admissions Managers":["applicationreviewer"],
-    "IT Audit":["auditevent"],
+    "IT Audit":["auditevent","auditexport"],
     "Application Fee Administration":["applicationfeepolicy"],
     "Campus Budget Administration":["campusbudget","campusbudgetrequest"],
     "Finance":["applicationfee","applicationfeeclaim","applicationfeeresolution","paymentadjustment","allocationreduction","paymentdispute","financialholdpolicy","financialhold","ledgerentry","financialaidaward","paymentrequest","invoice","paymentallocation","paymentplan","installment","tuitionschedule"],

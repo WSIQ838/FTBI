@@ -158,3 +158,11 @@ from .application_fees import ApplicationFeeCheckout
 from .repeat_rules import CourseRepeatPolicy
 
 from .cohort_analytics import AnalyticsCohort,CohortMember,CohortSnapshot,CohortSnapshotReview
+
+from .trusted_devices import TrustedBrowser
+
+from .external_audit import AuditExport
+
+from .sms import SMSContact,SMSChallenge,SMSDelivery,SMSInboundReceipt
+
+from .sms import SMSDailyUsage

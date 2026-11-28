@@ -1,0 +1,11 @@
+# External audit preservation
+
+Build status: implemented locally; consolidated integration/security validation pending. Export is disabled by default. It requires a private versioned S3-compatible bucket with Object Lock, a separate signing key, an approved retention period and institutional policy reference. The exporter does not provision a bucket, choose a legal retention period or waive privacy obligations.
+
+When enabled, new audit events queue a signed pseudonymous snapshot in the same transaction. Event action and creation time are retained; actor and target values are keyed hashes, not raw names, account IDs or private reference text. Payloads and metadata are authenticated with the separate audit key. The durable worker checks signatures and destination identity, writes each random immutable key conditionally, reads back the exact content/version and verifies COMPLIANCE retention through the provider before marking success. Interrupted commits can verify the already-written object on retry. Failures retain the queued record with bounded backoff and a generic error type.
+
+Each event has its own outbox row; exporting a later committed event does not skip an earlier uncommitted event. Explicit backfill captures historical database rows as observed now, not proof of their earlier integrity. The exporter never deletes an audit object or reduces retention. Object Lock applies to a specific version; retained version IDs are required for later verification. A confirmed external copy can resist later database changes, but events not yet exported and actions that never generated an audit event are outside that assurance.
+
+Institutional IAM separation, bucket privacy, actual immutability testing, key recovery/rotation, external monitoring, record coverage and applicable retention/privacy acceptance remain open. Key rotation requires controlled handling of queued signatures and preserved verification keys; silently changing the key invalidates pending verification. No cloud retention lock has been applied during this build.
+
+Provider semantics: [Amazon S3 Object Lock](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html) and [reading object-version retention](https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/get_object_retention.html).

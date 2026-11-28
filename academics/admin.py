@@ -262,3 +262,12 @@ admin.site.register(CourseRepeatPolicy)
 
 from .cohort_analytics import AnalyticsCohort,CohortMember,CohortSnapshot,CohortSnapshotReview
 for model in [AnalyticsCohort,CohortMember,CohortSnapshot,CohortSnapshotReview]: admin.site.register(model,AssessmentRecordAdmin)
+
+from .trusted_devices import TrustedBrowser
+admin.site.register(TrustedBrowser,AssessmentRecordAdmin)
+
+from .external_audit import AuditExport
+admin.site.register(AuditExport,AssessmentRecordAdmin)
+
+from .sms import SMSDelivery
+admin.site.register(SMSDelivery,AssessmentRecordAdmin)

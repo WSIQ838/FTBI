@@ -1,0 +1,9 @@
+# Remembered browsers
+
+Build status: implemented locally; consolidated security and integration validation pending. The feature is disabled by default. Enabling requires an institutional approval reference and a duration of 1–30 days. Remembered access is restricted to active accounts without staff/superuser status, groups or direct delegated permissions. It cannot replace the initial password or identity-provider sign-in.
+
+Registration requires HTTPS, a real TOTP/passkey verification within five minutes, password confirmation and explicit private-browser consent. Recovery-code verification and an already remembered session cannot authorize another remembered browser. At most five unexpired active browsers and 64 lifetime browser records are permitted. Password confirmation attempts are rate-limited.
+
+A Secure, HttpOnly, SameSite=Strict, host-only cookie carries a random token. Only its hash is stored. The token is bound to the user, original confirmed authenticator, password authentication hash and account session epoch. It rotates when used after a subsequent sign-in and never slides the original expiry. Sessions established through it remain linked to its status. Revocation, expiry, password changes, account-wide session revocation, role elevation, policy disablement or removal of the associated authenticator invalidates future remembered access.
+
+Users manage their own named browsers and receive generic security notices. Generic administration cannot issue or edit tokens. Previously fully verified sessions are managed separately from sessions that relied on remembered access. Shared devices, physical browser behavior, parallel requests, recovery interactions, institutional policy and independent security review must pass the consolidated acceptance phase before activation.
