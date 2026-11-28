@@ -30,8 +30,9 @@ def serve_credential(request,artifact):
 
 @login_required
 def credential_list(request):
-    rows=scoped_credentials(request.user).select_related("revocation","replacement").order_by("-issued_at")[:200]
-    response=render(request,"credentials.html",{"rows":rows})
+    rows=scoped_credentials(request.user).select_related("revocation","replacement","student").order_by("-issued_at")[:200]
+    from .transcript_delivery import delivery_enabled
+    response=render(request,"credentials.html",{"rows":rows,"delivery_enabled":delivery_enabled()})
     response["Cache-Control"]="private, no-store"
     return response
 

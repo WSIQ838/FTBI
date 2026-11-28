@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block content %}
+<h1>Application fee</h1><p>{{ application.program }}</p>
+<p>{{ fee.amount }} {{ fee.currency }} — {{ fee.get_status_display }}</p>
+{% if fee.amount %}<h2>Payment instructions at submission</h2>{{ fee.instructions|linebreaks }}{% endif %}
+<p>Payment claims require finance verification. Reporting a payment does not confirm receipt or credit a student tuition account.</p>
+{% if fee.status == "due" and application.status == "pending" %}<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Report a payment</button></form>{% endif %}
+{% if online_enabled and fee.status == "due" %}<h2>Online payment</h2><form method="post" action="{% url 'application_fee_checkout' application.pk %}">{% csrf_token %}<button type="submit">Start or resume secure checkout</button></form>{% if online_pending %}<p>An online payment is unresolved. Manual confirmation and waiver are blocked until it is reconciled.</p><form method="post" action="{% url 'expire_application_fee_checkout' application.pk %}">{% csrf_token %}<button type="submit">Cancel unpaid checkout through provider</button></form>{% endif %}{% endif %}<h2>Payment claims</h2><ul>{% for claim in claims %}<li>{{ claim.created }} — {{ claim.reference }} — {{ claim.get_status_display }}</li>{% empty %}<li>No payment claims.</li>{% endfor %}</ul>
+<a href="{% url 'admissions' %}">Back to applications</a>{% endblock %}

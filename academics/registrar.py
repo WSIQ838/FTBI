@@ -33,4 +33,14 @@ class Application(models.Model):
     decision_snapshot = models.JSONField(default=dict,blank=True,editable=False)
     class Meta:
         constraints = [models.UniqueConstraint(fields=["applicant","program"],name="one_application_per_program")]
+    def save(self,*args,**kwargs):
+        from django.db import transaction
+        from .application_fees import capture_fee
+        if self._state.adding:
+            with transaction.atomic():
+                super().save(*args,**kwargs)
+                capture_fee(self)
+        else:
+            super().save(*args,**kwargs)
+
     def __str__(self): return f"{self.applicant} / {self.program}"

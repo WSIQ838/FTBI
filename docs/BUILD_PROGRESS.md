@@ -1,0 +1,21 @@
+# Remaining build in progress
+
+Updated November 28, 2026 (America/Los_Angeles). Main remains verified through PR #57. The user requested implementation first, followed by a consolidated testing pass. The following work exists only on the local build branch and is **unverified**, not merged or released. Quick Django structural checks have passed; this does not establish behavior, concurrency, security, accessibility or integration acceptance.
+
+## Implemented locally, awaiting consolidated validation
+
+- Application fees: program policy, amount/instruction snapshots, private applicant claims, finance verification, unique receipt references, waivers, decision/conversion gates and preserved review history. Confirmed manual receipts and optional fixed-amount Stripe checkout; live provider acceptance, refunds and settlement remain separate work.
+- Campus operations: published scoped calendars and calendar export; independently reviewed transfers with history; bounded USD budget commitments, reservations and independent review. No external money movement or accounting posting.
+- Prerequisite exceptions: dated, course/student-specific independently reviewed exceptions; captured rules, stale-rule rejection, revocation and existing registration/queue integration. Repeat-attempt policies remain unfinished.
+- Third-party transcript delivery: student consent, named recipient, registrar approval, durable SMTP invitation worker, expiring hashed single-use codes, cancellation, digest/signature-status/revocation checks. Disabled pending institutional delivery policy, HTTPS domain, approved SMTP and actual acceptance.
+- Private document object storage: disabled S3-compatible adapter, durable database staging, conditional immutable writes, bounded verified reads, private proxy downloads and durable exact-object retention cleanup. Existing direct coursework attachments/revisions, credential PDFs and logos remain in the database. No cloud service was contacted and no institutional bucket was provisioned.
+
+Migrations 0028–0033 were generated. Only 0028 has been applied to the local development database so far. No production migration has been run. Regression, browser, concurrency, real-service and security tests for these changes are deferred until the remaining build is ready for the consolidated pass. All original checklist items and external acceptance requirements remain in scope.
+
+## Still to build or complete
+
+SCORM/xAPI/LTI and learning-tool integrations; plagiarism/proctoring; full media course exchange; remaining processor refund/reconciliation workflows; SMS; repeat policies; whole-person records lifecycle; advanced analytics; localization; remaining account/device functionality; external audit/logging and operations integrations; and comprehensive manuals. This list does not replace or reduce MASTER_CHECKLIST.md.
+
+## External decisions remain unresolved
+
+The user has not selected a staging host/domain or approved service providers. Institutional credentials, certificate/key custody, scheduler and offsite infrastructure, provider agreements, academic/financial/retention policies, independent security/privacy review and user acceptance are still needed. Local implementation does not close these gates. No v1.0.0 tag or installation instructions will be delivered before release readiness.

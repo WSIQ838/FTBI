@@ -1,0 +1,11 @@
+# Third-party transcript delivery
+
+Build status: implemented locally; consolidated validation pending. Delivery is disabled by default and requires an approved institutional policy reference, HTTPS origin and SMTP service. Institutional certificate trust, provider agreements and external delivery acceptance remain open.
+
+A student selects an active finalized signed transcript, names the recipient and organization, supplies an email and purpose, and explicitly consents to release. The request captures the exact artifact digest and consent time. Another authorized registrar approves or rejects the release; approval expires in seven days. Generic administration cannot edit delivery records.
+
+The durable deliver_transcripts worker sends an invitation with a separate high-entropy access code; no transcript, student name or grades are attached. Only a hash of the code is stored. SMTP failures retain attempt history and use increasing backoff, with five attempts before terminal failure. Failed requests can be cancelled and replaced; no administrator silently resets a used code. Because SMTP is not exactly-once, an ambiguous send can produce an unusable older invitation; only the successfully committed code is valid.
+
+Recipients open a generic landing page and POST the code with recipient acknowledgment. Codes never appear in URLs. A valid code releases the exact PDF once after current expiry, status, digest and revocation checks. Download released means access was consumed, not proof that the recipient saved the file. An interrupted download needs a new approved delivery. The sender or an authorized registrar may cancel unused access. A downloaded copy cannot be recalled, and possession of a code is not proof of legal identity; recipient verification requirements need institutional acceptance.
+
+Email attempts, approval and redemption serialize against credential revocation. Public responses disclose no record information before successful redemption and use no-store/no-referrer controls. Rate limits bound request creation and public code attempts. Actual email, HTTPS, signing policy, recipient workflows and failure scenarios remain for the consolidated test and acceptance phase.

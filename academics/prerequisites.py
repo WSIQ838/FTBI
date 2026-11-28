@@ -24,8 +24,11 @@ def prerequisites_met(profile,course,concurrent_courses=()):
     from .services import FinalGrade
     from .operations import TransferCredit
     from .models import Enrollment
+    from .prerequisite_exceptions import approved_exception
+    rules=list(course.prerequisites.all())
+    if approved_exception(profile,course,rules): return True
     groups={}
-    for rule in course.prerequisites.all():
+    for rule in rules:
         grades=FinalGrade.objects.filter(student=profile,released=True,credits_earned__gt=0,course__code=rule.required_code)
         if rule.minimum_points is not None: grades=grades.filter(quality_points__gte=rule.minimum_points)
         met=grades.exists()

@@ -152,3 +152,18 @@ urlpatterns += [path("records/retention/",frv.retention_home,name="file_retentio
 
 from ftbi import passkeys
 urlpatterns += [path("account/passkeys/",passkeys.manage,name="passkey_manage"),path("account/passkeys/verify/",passkeys.verify,name="passkey_verify"),path("account/passkeys/<str:purpose>/begin/",passkeys.begin,name="passkey_begin"),path("account/passkeys/<str:purpose>/finish/",passkeys.finish,name="passkey_finish"),path("account/passkeys/<int:pk>/revoke/",passkeys.revoke,name="passkey_revoke")]
+
+from academics import application_fee_views as afv
+urlpatterns += [path("admissions/<int:pk>/fee/",afv.detail,name="application_fee"),path("finance/application-fees/",afv.queue,name="application_fee_queue"),path("finance/application-fees/<int:pk>/",afv.review,name="review_application_fee")]
+
+from academics import campus_views as cpv
+urlpatterns += [path("campuses/calendar/",cpv.calendar,name="campus_calendar"),path("registrar/campus-transfers/",cpv.transfers,name="campus_transfers"),path("registrar/campus-transfers/<int:pk>/review/",cpv.review_transfer,name="review_campus_transfer"),path("finance/campus-budgets/",cpv.budgets,name="campus_budgets"),path("finance/campus-budgets/<int:pk>/",cpv.budget,name="campus_budget"),path("finance/campus-budget-requests/<int:pk>/review/",cpv.review_budget_request,name="review_campus_budget_request")]
+
+from academics import prerequisite_exception_views as pev
+urlpatterns += [path("registrar/prerequisite-exceptions/",pev.exceptions,name="prerequisite_exceptions"),path("registrar/prerequisite-exceptions/<int:pk>/review/",pev.review,name="review_prerequisite_exception")]
+
+from academics import transcript_delivery_views as tdv
+urlpatterns += [path("credentials/<uuid:identifier>/delivery/",tdv.request_delivery,name="request_transcript_delivery"),path("account/transcript-deliveries/",tdv.deliveries,name="transcript_deliveries"),path("registrar/transcript-deliveries/",tdv.review_queue,name="transcript_delivery_review"),path("registrar/transcript-deliveries/<uuid:identifier>/review/",tdv.review,name="review_transcript_delivery"),path("transcript-deliveries/<uuid:identifier>/cancel/",tdv.cancel,name="cancel_transcript_delivery"),path("receive-transcript/<uuid:identifier>/",tdv.receive,name="receive_transcript")]
+
+from academics import application_fee_checkout as afc
+urlpatterns += [path("admissions/<int:pk>/fee/checkout/",afc.start,name="application_fee_checkout"),path("admissions/<int:pk>/fee/checkout/expire/",afc.expire,name="expire_application_fee_checkout")]

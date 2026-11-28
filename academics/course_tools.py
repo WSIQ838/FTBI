@@ -92,6 +92,9 @@ def calendar_export(request):
     now=stamp(timezone.now())
     for event in events:
         lines.extend(["BEGIN:VEVENT",f"UID:event-{event.pk}@ftbi",f"DTSTAMP:{now}",f"DTSTART:{stamp(event.starts)}",f"DTEND:{stamp(event.ends)}","SUMMARY:"+escape_ical(event.title),"END:VEVENT"])
+    from .campus_operations import visible_campus_events
+    for event in visible_campus_events(request.user).order_by("starts","pk")[:1000]:
+        lines.extend(["BEGIN:VEVENT",f"UID:campus-event-{event.pk}@ftbi",f"DTSTAMP:{now}",f"DTSTART:{stamp(event.starts)}",f"DTEND:{stamp(event.ends)}","SUMMARY:"+escape_ical(event.title),"LOCATION:"+escape_ical(event.location),"END:VEVENT"])
     lines.append("END:VCALENDAR")
     response=HttpResponse("\r\n".join(fold_line(line) for line in lines)+"\r\n",content_type="text/calendar; charset=utf-8")
     response["Content-Disposition"]='attachment; filename="academic-calendar.ics"'

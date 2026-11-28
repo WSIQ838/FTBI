@@ -5,3 +5,9 @@ The current registrar workflow is documented in [REGISTRAR.md](REGISTRAR.md). Pr
 Eligible students encountering full capacity join the ordered waitlist. Add/drop, leaving the waitlist and approved withdrawal can trigger promotion while the course is published and registration remains open. Promotion rechecks active account/student status, manual and financial holds, previous approved withdrawal and prerequisites. An ineligible first entry stops promotion instead of silently skipping it. Successful promotion records an audit event and queues a private notice. This is event-driven promotion, not a continuously running scheduler.
 
 Direct administrative enrollment edits bypass these checks and must be restricted. Institutional prerequisite, withdrawal, hold and queue-resolution policies remain subject to acceptance.
+
+## Prerequisite exceptions — build pending validation
+
+A registrar may propose a dated exception for one active student and published course, with an approval reference and reason. Another registrar must approve it. The exception captures every prerequisite/corequisite rule; later changes invalidate its use. Dates cannot extend beyond the course term and are limited to 366 days. Revocation stops future use without deleting existing enrollment. Student records show status and dates without private review reasons. The student cannot propose, approve or revoke their own exception.
+
+The shared eligibility check applies valid exceptions to direct registration, simultaneous registration and waitlist promotion. It does not override capacity, queue priority, financial/manual holds, withdrawn enrollment or closed registration windows. Generic exception administration is read-only. Repeat-attempt policy and institutional acceptance remain separate unfinished items.

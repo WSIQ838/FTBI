@@ -144,3 +144,13 @@ from .monitoring import OperationAlert
 from .file_retention import FileRetentionPolicy,DocumentPreservationHold,FileRetentionBatch
 
 from .passkeys import PasskeyIdentity,PasskeyDevice,PasskeyChallenge
+
+from .application_fees import ApplicationFeePolicy,ApplicationFee,ApplicationFeeClaim,ApplicationFeeResolution
+
+from .campus_operations import CampusEvent,CampusTransfer,CampusBudget,CampusBudgetRequest
+
+from .prerequisite_exceptions import PrerequisiteException
+
+from .transcript_delivery import TranscriptDelivery
+
+from .application_fees import ApplicationFeeCheckout

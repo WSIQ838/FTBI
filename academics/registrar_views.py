@@ -5,6 +5,7 @@ from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_POST
 from django.utils import timezone
 from django import forms
+from django.core.exceptions import ValidationError
 from .models import Enrollment
 from .prerequisites import WaitlistEntry, prerequisites_met
 from .registrar import StudentProfile, RegistrationWindow, Application
@@ -20,9 +21,11 @@ class ApplicationForm(forms.ModelForm):
 
 @login_required
 def student_record(request):
-    profile = StudentProfile.objects.filter(user=request.user).select_related("program").first()
+    from .campus_operations import CampusTransfer
+    from .prerequisite_exceptions import PrerequisiteException
+    profile = StudentProfile.objects.filter(user=request.user).select_related("program","campus").first()
     enrollments = Enrollment.objects.filter(student=request.user).select_related("course","course__term")
-    return render(request,"student_record.html",{"profile":profile,"enrollments":enrollments,"waitlist":WaitlistEntry.objects.filter(student=profile).select_related("course") if profile else []})
+    return render(request,"student_record.html",{"profile":profile,"prerequisite_exceptions":PrerequisiteException.objects.filter(student=profile).select_related("course").order_by("-pk")[:20] if profile else [],"campus_transfers":CampusTransfer.objects.filter(student=profile).select_related("source","destination").order_by("-pk")[:20] if profile else [],"enrollments":enrollments,"waitlist":WaitlistEntry.objects.filter(student=profile).select_related("course") if profile else []})
 
 @login_required
 def catalog(request):
@@ -66,6 +69,7 @@ def register(request, pk):
 
 @login_required
 def admissions(request):
+    from .application_fees import ApplicationFeePolicy
     form = ApplicationForm(request.POST if request.method=="POST" else None)
     if request.method=="POST" and form.is_valid():
         try:
@@ -74,4 +78,6 @@ def admissions(request):
             return redirect("admissions")
         except IntegrityError:
             form.add_error("program","An application already exists for this program.")
-    return render(request,"admissions.html",{"form":form,"applications":Application.objects.filter(applicant=request.user).select_related("program")})
+        except ValidationError:
+            form.add_error(None,"The application fee policy requires correction. Contact admissions.")
+    return render(request,"admissions.html",{"form":form,"fee_policies":ApplicationFeePolicy.objects.filter(enabled=True).select_related("program"),"applications":Application.objects.filter(applicant=request.user).select_related("program","fee")})
