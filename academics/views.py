@@ -33,7 +33,7 @@ def course(request, pk):
         if not teaching and lesson.module_id not in access:
             access[lesson.module_id]=module_open(lesson.module,request.user)
         lessons.append((lesson,teaching or access[lesson.module_id],lesson.pk in completed))
-    return render(request, "course.html", {"course":obj,"lessons":lessons,"teaching":teaching,"submissions":submissions.select_related("assignment","student","attachment").defer("attachment__data").prefetch_related("privatedocument_set")})
+    return render(request, "course.html", {"course":obj,"lti_resources":obj.lti_resources.filter(tool__enabled=True).filter(**({} if teaching else {"published":True})).select_related("tool"),"lessons":lessons,"teaching":teaching,"submissions":submissions.select_related("assignment","student","attachment").defer("attachment__data").prefetch_related("privatedocument_set")})
 
 @login_required
 @transaction.atomic

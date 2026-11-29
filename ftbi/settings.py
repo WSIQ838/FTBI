@@ -171,3 +171,11 @@ FTBI_SMS_APPROVAL_REFERENCE = os.environ.get('FTBI_SMS_APPROVAL_REFERENCE','')
 FTBI_SMS_POLICY_TEXT = os.environ.get('FTBI_SMS_POLICY_TEXT','')
 
 FTBI_SMS_DAILY_LIMIT = int(os.environ.get('FTBI_SMS_DAILY_LIMIT','1000'))
+
+FTBI_LTI_ENABLED = os.environ.get('FTBI_LTI_ENABLED','0') == '1'
+FTBI_LTI_ISSUER = os.environ.get('FTBI_LTI_ISSUER','').rstrip('/')
+FTBI_LTI_KEY_PATH = os.environ.get('FTBI_LTI_KEY_PATH','')
+FTBI_LTI_KEY_PASSWORD = os.environ.get('FTBI_LTI_KEY_PASSWORD','')
+FTBI_LTI_KEY_ID = os.environ.get('FTBI_LTI_KEY_ID','')
+FTBI_LTI_SUBJECT_KEY = os.environ.get('FTBI_LTI_SUBJECT_KEY','')
+FTBI_LTI_PREVIOUS_JWKS_PATH = os.environ.get('FTBI_LTI_PREVIOUS_JWKS_PATH','')

@@ -271,3 +271,7 @@ admin.site.register(AuditExport,AssessmentRecordAdmin)
 
 from .sms import SMSDelivery
 admin.site.register(SMSDelivery,AssessmentRecordAdmin)
+
+from .lti import LTITool,LTIResource,LTILoginRequest
+admin.site.register(LTITool)
+for model in [LTIResource,LTILoginRequest]: admin.site.register(model,AssessmentRecordAdmin)
