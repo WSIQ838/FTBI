@@ -179,3 +179,6 @@ urlpatterns += [path("account/sms/",sms_views.preferences,name="sms_preferences"
 
 from ftbi import lti_platform
 urlpatterns += [path("learning-tools/<int:pk>/launch/",lti_platform.launch,name="lti_launch"),path("integrations/lti/authorize/",lti_platform.authorize,name="lti_authorize"),path("integrations/lti/jwks/",lti_platform.jwks,name="lti_jwks"),path("faculty/<int:course_pk>/learning-tools/",lti_platform.manage,name="manage_lti_resources")]
+
+from academics import course_media_views
+urlpatterns += [path("courses/<int:pk>/files/",course_media_views.teaching_files,name="teaching_files"),path("teaching-files/<int:pk>/download/",course_media_views.download_teaching_file,name="download_teaching_file"),path("faculty/<int:pk>/export.zip",package_views.export_media,name="export_course_media")]

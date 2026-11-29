@@ -1,0 +1,100 @@
+"""ZIP exchange without extraction, paths, remote fetches or learner records."""
+import hashlib
+import json
+import zlib
+from io import BytesIO
+from zipfile import ZipFile, ZIP_STORED, BadZipFile
+from django.core.exceptions import ValidationError
+from django.core.serializers.json import DjangoJSONEncoder
+from django.db import transaction
+from .course_media import CourseMedia, COURSE_LIMIT, FILE_LIMIT, validate_file
+from .course_package import export_course, import_course, record, indexed
+
+PACKAGE_LIMIT = COURSE_LIMIT + 3 * 1024 * 1024
+
+
+def unique_object(pairs):
+    value = {}
+    for key, item in pairs:
+        if key in value: raise ValidationError("Duplicate manifest field.")
+        value[key] = item
+    return value
+
+
+def bounded_read(archive, name, limit):
+    with archive.open(name) as stream:
+        data = stream.read(limit + 1)
+    if len(data) > limit: raise ValidationError("Expanded archive entry is too large.")
+    return data
+
+
+def export_media_package(course):
+    lessons = list(course.lessons.all())
+    indices = {lesson.pk: i for i, lesson in enumerate(lessons)}
+    rows = list(course.teaching_files.order_by("pk")[:101])
+    if len(rows) > 100 or sum(row.size for row in rows) > COURSE_LIMIT:
+        raise ValidationError("Course teaching files exceed the exchange limit.")
+    manifest = {"format": "ftbi-course-media", "version": 1, "course": export_course(course), "files": []}
+    output = BytesIO()
+    with ZipFile(output, "w", compression=ZIP_STORED) as archive:
+        for i, row in enumerate(rows):
+            row.full_clean()
+            name = f"files/{i:03d}"
+            archive.writestr(name, bytes(row.data))
+            manifest["files"].append({"entry": name, "title": row.title, "name": row.original_name,
+                "lesson": indices.get(row.lesson_id), "size": row.size, "sha256": row.sha256})
+        encoded = json.dumps(manifest, cls=DjangoJSONEncoder).encode("utf-8")
+        if len(encoded) > 2 * 1024 * 1024:
+            raise ValidationError("Course manifest exceeds 2 MB.")
+        archive.writestr("manifest.json", encoded)
+    return output.getvalue()
+
+
+def read_media_package(payload):
+    if len(payload) > PACKAGE_LIMIT:
+        raise ValidationError("Course archive is too large.")
+    try:
+        with ZipFile(BytesIO(payload)) as archive:
+            entries = archive.infolist()
+            names = [entry.filename for entry in entries]
+            if len(entries) > 101 or len(names) != len(set(names)) or "manifest.json" not in names:
+                raise ValidationError("Invalid archive entries.")
+            if any(e.flag_bits & 1 or e.file_size > (2 * 1024 * 1024 if e.filename == "manifest.json" else FILE_LIMIT) for e in entries):
+                raise ValidationError("Encrypted or oversized archive entry.")
+            if sum(e.file_size for e in entries) > COURSE_LIMIT + 2 * 1024 * 1024:
+                raise ValidationError("Expanded archive is too large.")
+            manifest = json.loads(bounded_read(archive, "manifest.json", 2 * 1024 * 1024), object_pairs_hook=unique_object)
+            record(manifest, ["format", "version", "course", "files"])
+            if manifest["format"] != "ftbi-course-media" or type(manifest["version"]) is not int or manifest["version"] != 1 or not isinstance(manifest["files"], list) or len(manifest["files"]) > 100:
+                raise ValidationError("Unsupported media package.")
+            expected = {"manifest.json"}
+            files = []
+            for i, row in enumerate(manifest["files"]):
+                record(row, ["entry", "title", "name", "lesson", "size", "sha256"])
+                name = f"files/{i:03d}"
+                if row["entry"] != name or name not in names:
+                    raise ValidationError("Invalid teaching file reference.")
+                expected.add(name)
+                data = bounded_read(archive, name, FILE_LIMIT)
+                if type(row["size"]) is not int or len(data) != row["size"] or hashlib.sha256(data).hexdigest() != row["sha256"]:
+                    raise ValidationError("Teaching file digest mismatch.")
+                validate_file(row["name"], data)
+                files.append((row, data))
+            if set(names) != expected:
+                raise ValidationError("Archive contains unexpected entries.")
+            return manifest["course"], files
+    except (BadZipFile, ValueError, UnicodeError, KeyError, RuntimeError, NotImplementedError, RecursionError, TypeError, OSError, zlib.error) as error:
+        raise ValidationError("Invalid course archive.") from error
+
+
+@transaction.atomic
+def import_media_package(target, package, actor, shift_days=0):
+    course_data, files = package
+    import_course(target, course_data, actor, shift_days=shift_days)
+    # import_course preserves manifest order when assigning new lesson primary keys.
+    lessons = list(target.lessons.order_by("pk"))
+    for row, data in files:
+        media = CourseMedia(course=target, lesson=indexed(lessons, row["lesson"]) if row["lesson"] is not None else None,
+            title=row["title"], original_name=row["name"], data=data, size=len(data), sha256=row["sha256"], published=False)
+        media.full_clean()
+        media.save()

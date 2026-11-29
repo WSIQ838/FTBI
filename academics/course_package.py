@@ -59,6 +59,7 @@ def indexed(values,index):
 
 
 def empty_target(target):
+    if target.teaching_files.exists() or target.lti_resources.exists(): return False
     return not (target.published or target.lessons.exists() or target.assignments.exists() or target.modules.exists() or target.quiz_set.exists() or target.grade_categories.exists() or CompletionPolicy.objects.filter(course=target).exists() or Announcement.objects.filter(course=target).exists() or CalendarEvent.objects.filter(course=target).exists() or target.discussions.exists())
 
 

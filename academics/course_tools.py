@@ -46,12 +46,13 @@ def copy_content(request,pk):
     target=get_object_or_404(Course,pk=pk,instructor=request.user)
     form=CopyForm(request.POST if request.method=="POST" else None,user=request.user,target=target)
     if request.method=="POST" and form.is_valid():
-        from .course_package import empty_target,export_course,import_course
+        from .course_package import empty_target
+        from .media_package import export_media_package,read_media_package,import_media_package
         try:
             with transaction.atomic():
                 target=get_object_or_404(Course.objects.select_for_update(),pk=pk,instructor=request.user)
                 if not empty_target(target): return HttpResponseForbidden("Target must be empty and unpublished, including course announcements, calendar events and discussions.")
-                import_course(target,export_course(form.cleaned_data["source"]),request.user,shift_days=form.cleaned_data["shift_days"])
+                import_media_package(target,read_media_package(export_media_package(form.cleaned_data["source"])),request.user,shift_days=form.cleaned_data["shift_days"])
                 AuditEvent.objects.create(actor=request.user,action="course_content_copied",target=str(target.pk))
             return redirect("faculty",pk=pk)
         except (ValidationError,ValueError,TypeError,KeyError,IntegrityError,RecursionError):
