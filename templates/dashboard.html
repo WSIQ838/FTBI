@@ -1,18 +1,128 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Dashboard · {{ institution_short_name }}{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{% static 'ftbi/learning.css' %}">{% endblock %}
+{% block page_styles %}
+  <link rel="stylesheet" href="{% static 'ftbi/learning.css' %}">
+  {% if staff_overview %}<link rel="stylesheet" href="{% static 'ftbi/overview.css' %}">{% endif %}
+{% endblock %}
 {% block content %}
 <div class="learning-home" data-page="dashboard">
-  <div class="learning-hero">
-    <h1>Welcome, {{ user.get_full_name|default:user.username }}</h1>
-    {% if not portal_preference or portal_preference.show_courses %}
-      {% with total=courses|length %}
-        {% if total %}<p>{{ total }} course{{ total|pluralize }} in your workspace</p>{% endif %}
-      {% endwith %}
-    {% endif %}
-  </div>
+  {% if staff_overview %}
+    <div class="staff-overview">
+      <div class="staff-overview-heading">
+        <div>
+          <p class="staff-overview-kicker">Staff dashboard</p>
+          <h1>Welcome, {{ user.get_full_name|default:user.username }}</h1>
+        </div>
+        {% if staff_overview.term_url or staff_overview.term %}
+          <div class="staff-term">
+            <span class="staff-term-label">Active academic period</span>
+            {% if staff_overview.term %}
+              <strong>{% if staff_overview.term_url %}<a href="{{ staff_overview.term_url }}">{{ staff_overview.term.name }}</a>{% else %}{{ staff_overview.term.name }}{% endif %}</strong>
+              <span class="staff-term-date">
+                <time datetime="{{ staff_overview.term.starts|date:'Y-m-d' }}">{{ staff_overview.term.starts|date:"M j, Y" }}</time>
+                –
+                <time datetime="{{ staff_overview.term.ends|date:'Y-m-d' }}">{{ staff_overview.term.ends|date:"M j, Y" }}</time>
+              </span>
+            {% else %}
+              <strong>No active term</strong>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
 
+      {% if staff_overview.metrics %}
+        <section class="staff-overview-section" aria-labelledby="academic-summary">
+          <h2 id="academic-summary">Academic overview</h2>
+          <ul class="staff-metrics" role="list">
+            {% for metric in staff_overview.metrics %}
+              <li>
+                {% if metric.url %}<a class="staff-metric" href="{{ metric.url }}">{% else %}<div class="staff-metric">{% endif %}
+                  <span class="staff-metric-label">{{ metric.label }}</span>
+                  <strong class="staff-metric-value">{{ metric.value }}</strong>
+                  {% if metric.url %}<span class="staff-metric-arrow" aria-hidden="true">→</span>{% endif %}
+                {% if metric.url %}</a>{% else %}</div>{% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+
+      <div class="staff-overview-grid">
+        <section class="staff-panel" aria-labelledby="staff-agenda">
+          <div class="staff-panel-heading">
+            <h2 id="staff-agenda">Campus agenda</h2>
+            {% if staff_overview.agenda_url %}
+              <a href="{{ staff_overview.agenda_url }}">Campus calendar <span aria-hidden="true">→</span></a>
+            {% endif %}
+          </div>
+          {% if staff_overview.events %}
+            <ol class="staff-events" role="list">
+              {% for event in staff_overview.events %}
+                <li>
+                  <time class="staff-event-date" datetime="{{ event.starts|date:'c' }}">
+                    <span>{{ event.starts|date:"M" }}</span>
+                    <strong>{{ event.starts|date:"j" }}</strong>
+                  </time>
+                  <div>
+                    <p class="staff-event-title">{{ event.title }}</p>
+                    <p class="staff-event-detail">
+                      {{ event.starts|time:"g:i a" }} · {{ event.campus }}{% if event.location %} · {{ event.location }}{% endif %}
+                    </p>
+                  </div>
+                </li>
+              {% endfor %}
+            </ol>
+          {% else %}
+            <p class="staff-empty">No upcoming events on your calendar.</p>
+          {% endif %}
+        </section>
+
+        {% if staff_overview.shortcuts %}
+          {% if not portal_preference or portal_preference.show_services %}
+            <section class="staff-panel" aria-labelledby="staff-shortcuts">
+              <div class="staff-panel-heading"><h2 id="staff-shortcuts">Staff shortcuts</h2></div>
+              <ul class="staff-shortcuts" role="list">
+                {% for shortcut in staff_overview.shortcuts %}
+                  <li><a href="{{ shortcut.url }}">{{ shortcut.label }} <span aria-hidden="true">→</span></a></li>
+                {% endfor %}
+              </ul>
+            </section>
+          {% endif %}
+        {% endif %}
+      </div>
+
+      {% if staff_overview.finance %}
+        <section class="staff-overview-section" aria-labelledby="finance-summary">
+          <h2 id="finance-summary">Finance overview</h2>
+          <ul class="staff-metrics staff-metrics--finance" role="list">
+            {% for metric in staff_overview.finance %}
+              <li>
+                {% if metric.url %}<a class="staff-metric" href="{{ metric.url }}">{% else %}<div class="staff-metric">{% endif %}
+                  <span class="staff-metric-label">{{ metric.label }}</span>
+                  <strong class="staff-metric-value">
+                    {% if metric.currency %}{{ metric.value|floatformat:"2g" }} <span class="staff-metric-currency">{{ metric.currency }}</span>{% else %}{{ metric.value }}{% endif %}
+                  </strong>
+                  {% if metric.url %}<span class="staff-metric-arrow" aria-hidden="true">→</span>{% endif %}
+                {% if metric.url %}</a>{% else %}</div>{% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="learning-hero">
+      <h1>Welcome, {{ user.get_full_name|default:user.username }}</h1>
+      {% if not portal_preference or portal_preference.show_courses %}
+        {% with total=courses|length %}
+          {% if total %}<p>{{ total }} course{{ total|pluralize }} in your workspace</p>{% endif %}
+        {% endwith %}
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if not staff_overview or not portal_preference and courses or portal_preference.show_courses and courses %}
   <div class="learning-columns learning-columns--split">
     {% if not portal_preference or portal_preference.show_courses %}
       <section class="learning-section" aria-labelledby="my-courses">
@@ -46,7 +156,7 @@
       </section>
     {% endif %}
 
-    {% if not portal_preference or portal_preference.show_services %}
+    {% if not staff_overview and not portal_preference or not staff_overview and portal_preference.show_services %}
       <section class="learning-section" aria-labelledby="quick-links">
         <div class="learning-heading"><h2 id="quick-links">Quick links</h2></div>
         <ul class="learning-link-list" role="list">
@@ -69,5 +179,6 @@
       </section>
     {% endif %}
   </div>
+  {% endif %}
 </div>
 {% endblock %}
