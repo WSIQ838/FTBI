@@ -6,6 +6,10 @@ The complete supplied scope is preserved in `MASTER_CHECKLIST.md`. Its inherited
 
 Baseline confirmed: PR #21 merged into `55918912938420613bacaf5203a2e0aade0c381d`; main workflow run `45501305662` succeeded. Only 37 test methods existed at that point. Passing them is not comprehensive coverage of the full checklist.
 
+## Current local build
+
+Implementation-first work requested November 28 is tracked in [BUILD_PROGRESS.md](BUILD_PROGRESS.md). Its local changes are not merged or validated. Existing verified evidence below must not be taken as evidence for this build.
+
 ## Latest confirmed verification
 
 As of November 27, 2026 (America/Los_Angeles), main includes PR #55 at `ee9662069e7f0c78db566d86c67aff883dc58ad4`. No stable version has been published. The following are confirmed merged milestones, with checks evaluated on each change's exact head:

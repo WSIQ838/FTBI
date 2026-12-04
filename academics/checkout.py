@@ -78,6 +78,11 @@ def webhook(request):
         event=stripe.Webhook.construct_event(request.body,request.headers.get("Stripe-Signature",""),settings.STRIPE_WEBHOOK_SECRET)
     except (ValueError,stripe.SignatureVerificationError):
         return HttpResponseBadRequest("Invalid event.")
+    if event["type"] in {"checkout.session.completed","checkout.session.expired"}:
+        application_session=event["data"]["object"]
+        if application_session.get("metadata",{}).get("ftbi_application_checkout"):
+            from .application_fee_checkout import finish_session
+            return finish_session(application_session,event["type"])
     if event["type"]!="checkout.session.completed":
         return HttpResponse(status=200)
     session=event["data"]["object"]

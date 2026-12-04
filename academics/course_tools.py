@@ -46,12 +46,13 @@ def copy_content(request,pk):
     target=get_object_or_404(Course,pk=pk,instructor=request.user)
     form=CopyForm(request.POST if request.method=="POST" else None,user=request.user,target=target)
     if request.method=="POST" and form.is_valid():
-        from .course_package import empty_target,export_course,import_course
+        from .course_package import empty_target
+        from .media_package import export_media_package,read_media_package,import_media_package
         try:
             with transaction.atomic():
                 target=get_object_or_404(Course.objects.select_for_update(),pk=pk,instructor=request.user)
                 if not empty_target(target): return HttpResponseForbidden("Target must be empty and unpublished, including course announcements, calendar events and discussions.")
-                import_course(target,export_course(form.cleaned_data["source"]),request.user,shift_days=form.cleaned_data["shift_days"])
+                import_media_package(target,read_media_package(export_media_package(form.cleaned_data["source"])),request.user,shift_days=form.cleaned_data["shift_days"])
                 AuditEvent.objects.create(actor=request.user,action="course_content_copied",target=str(target.pk))
             return redirect("faculty",pk=pk)
         except (ValidationError,ValueError,TypeError,KeyError,IntegrityError,RecursionError):
@@ -92,6 +93,9 @@ def calendar_export(request):
     now=stamp(timezone.now())
     for event in events:
         lines.extend(["BEGIN:VEVENT",f"UID:event-{event.pk}@ftbi",f"DTSTAMP:{now}",f"DTSTART:{stamp(event.starts)}",f"DTEND:{stamp(event.ends)}","SUMMARY:"+escape_ical(event.title),"END:VEVENT"])
+    from .campus_operations import visible_campus_events
+    for event in visible_campus_events(request.user).order_by("starts","pk")[:1000]:
+        lines.extend(["BEGIN:VEVENT",f"UID:campus-event-{event.pk}@ftbi",f"DTSTAMP:{now}",f"DTSTART:{stamp(event.starts)}",f"DTEND:{stamp(event.ends)}","SUMMARY:"+escape_ical(event.title),"LOCATION:"+escape_ical(event.location),"END:VEVENT"])
     lines.append("END:VCALENDAR")
     response=HttpResponse("\r\n".join(fold_line(line) for line in lines)+"\r\n",content_type="text/calendar; charset=utf-8")
     response["Content-Disposition"]='attachment; filename="academic-calendar.ics"'

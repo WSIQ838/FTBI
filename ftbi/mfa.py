@@ -10,6 +10,7 @@ from django.urls import reverse
 from django_otp import login as otp_login,DEVICE_ID_SESSION_KEY
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from academics.passkeys import PasskeyDevice
+from .trusted_devices import apply_trust,trust_response,fresh_verification
 
 class PasswordForm(forms.Form):
     password=forms.CharField(widget=forms.PasswordInput,strip=False)
@@ -26,13 +27,14 @@ class MFAGate:
             if isinstance(device,PasskeyDevice) and not device.confirmed:
                 request.user.otp_device=None
                 request.session.pop(DEVICE_ID_SESSION_KEY,None)
+            apply_trust(request)
             exempt={reverse("mfa_setup"),reverse("mfa_verify"),reverse("logout"),reverse("mfa_recover"),reverse("passkey_manage"),reverse("passkey_verify"),*[reverse(name,args=[purpose]) for name in ["passkey_begin","passkey_finish"] for purpose in ["register","authenticate"]]}
             if request.path_info not in exempt and not request.user.is_verified():
                 has_device=TOTPDevice.objects.filter(user=request.user,confirmed=True).exists() or PasskeyDevice.objects.filter(user=request.user,confirmed=True).exists()
                 required=settings.FTBI_REQUIRE_MFA or (settings.FTBI_REQUIRE_STAFF_MFA and request.user.is_staff)
                 if has_device or required:
-                    return redirect("mfa_verify" if has_device else "mfa_setup")
-        return self.get_response(request)
+                    return trust_response(request,redirect("mfa_verify" if has_device else "mfa_setup"))
+        return trust_response(request,self.get_response(request))
 
 @login_required
 def setup(request):
@@ -62,7 +64,7 @@ def setup(request):
                 if locked and not TOTPDevice.objects.filter(user=request.user,confirmed=True).exists() and locked.verify_token(token_form.cleaned_data["token"]):
                     locked.confirmed=True
                     locked.save(update_fields=["confirmed"])
-                    otp_login(request,locked)
+                    otp_login(request,locked);fresh_verification(request)
                     request.session.pop("mfa_setup_user",None)
                     request.session.pop("mfa_setup_device",None)
                     request.session.cycle_key()
@@ -82,7 +84,7 @@ def verify(request):
         with transaction.atomic():
             device=TOTPDevice.objects.select_for_update().filter(user=request.user,confirmed=True).first()
             if device and device.verify_token(form.cleaned_data["token"]):
-                otp_login(request,device)
+                otp_login(request,device);fresh_verification(request)
                 request.session.cycle_key()
                 return redirect("dashboard")
         form.add_error(None,"Code invalid or temporarily throttled.")

@@ -1,0 +1,9 @@
+# Cohort analytics
+
+Build status: implemented locally; consolidated validation pending. Owners freeze a nonempty set of at most 10,000 student profiles using admission-date range and optional current program/campus. Membership and the selection metadata are immutable. The initial program/campus is the classification at cohort creation, not a reconstructed admission-time history.
+
+Owners capture dated observations for a selected term: current student statuses, active enrollment in that term, and the union of enrolled and recorded-graduated members. Percentages use all frozen members as denominator, without silent exclusions. Each section enrollment counts the student once. Graduated status is not independent proof of conferred credentials. Selecting an earlier term does not reconstruct a past census; the observation is explicitly dated when captured.
+
+Snapshots contain aggregate values, definitions and an integrity digest. They cannot be edited through normal workflows. A separate authorized reviewer approves or rejects each snapshot; only approved snapshots can be exported. Repeated identical review is safe, and contrary decisions are rejected. Export contains no member identities. Current leadership/department permissions are rechecked on every access; a dean loses access when assignments or any member's current department no longer fit the allowed scope. Internal small-cohort counts are not a public deidentification guarantee.
+
+The planning scenario multiplies the frozen cohort size by a user-supplied continuing percentage, rounds half-up, then adds assumed new entrants. It is an explicit what-if calculation, not a statistical forecast, AI prediction or approved budget. Historical cohort snapshots, accredited denominator definitions, institutional reconciliation and privacy/user acceptance remain requirements for production reporting.

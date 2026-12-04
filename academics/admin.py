@@ -16,7 +16,7 @@ class ApplicationAdmin(admin.ModelAdmin):
     def get_readonly_fields(self,request,obj=None):
         if obj and obj.status!="pending":
             return tuple(field.name for field in self.model._meta.fields)
-        return ("status","decision_snapshot")
+        return ("status","decision_snapshot","applicant","program") if obj else ("status","decision_snapshot")
     def has_delete_permission(self,request,obj=None):
         # Deletion would remove the record behind a private decision letter.
         return False
@@ -26,6 +26,7 @@ class ApplicationAdmin(admin.ModelAdmin):
                 current=Application.objects.select_for_update().get(pk=obj.pk)
                 if current.status!="pending": raise PermissionDenied("A decided application cannot be changed here.")
                 obj.status=current.status;obj.decision_snapshot=current.decision_snapshot
+                obj.applicant_id=current.applicant_id;obj.program_id=current.program_id
             else:
                 obj.status="pending";obj.decision_snapshot={}
             super().save_model(request,obj,form,change)
@@ -164,9 +165,15 @@ admin.site.unregister(StudentProfile)
 @admin.register(StudentProfile)
 class StudentProfileAdmin(admin.ModelAdmin):
     list_display=("student_number","user","program","status","registration_hold")
+    def get_readonly_fields(self,request,obj=None):
+        return ("campus",) if obj else ()
     def save_model(self,request,obj,form,change):
-        obj._status_actor=request.user
-        super().save_model(request,obj,form,change)
+        with transaction.atomic():
+            if obj.pk:
+                current=StudentProfile.objects.select_for_update().get(pk=obj.pk)
+                obj.campus_id=current.campus_id
+            obj._status_actor=request.user
+            super().save_model(request,obj,form,change)
 
 from .documents import PrivateDocument,StorageQuota
 admin.site.register(StorageQuota)
@@ -219,3 +226,52 @@ for model in [DocumentPreservationHold,FileRetentionBatch]: admin.site.register(
 
 from .passkeys import PasskeyDevice
 admin.site.register(PasskeyDevice,AssessmentRecordAdmin)
+
+from .application_fees import ApplicationFeePolicy,ApplicationFee,ApplicationFeeClaim,ApplicationFeeResolution
+admin.site.register(ApplicationFeePolicy)
+for model in [ApplicationFee,ApplicationFeeClaim,ApplicationFeeResolution]: admin.site.register(model,AssessmentRecordAdmin)
+
+from .campus_operations import CampusEvent,CampusTransfer,CampusBudget,CampusBudgetRequest
+admin.site.register(CampusEvent)
+for model in [CampusTransfer,CampusBudgetRequest]: admin.site.register(model,AssessmentRecordAdmin)
+@admin.register(CampusBudget)
+class CampusBudgetAdmin(admin.ModelAdmin):
+    def has_delete_permission(self,request,obj=None): return False
+    def get_readonly_fields(self,request,obj=None):
+        return ("campus","name","starts","ends") if obj and obj.requests.exists() else ()
+    def save_model(self,request,obj,form,change):
+        with transaction.atomic():
+            if obj.pk:
+                current=CampusBudget.objects.select_for_update().get(pk=obj.pk)
+                if obj.amount<current.committed(): raise PermissionDenied("Budget commitments changed. Reload and review the budget.")
+                if current.requests.exists():
+                    for field in ["campus_id","name","starts","ends"]: setattr(obj,field,getattr(current,field))
+            super().save_model(request,obj,form,change)
+
+from .prerequisite_exceptions import PrerequisiteException
+admin.site.register(PrerequisiteException,AssessmentRecordAdmin)
+
+from .transcript_delivery import TranscriptDelivery
+admin.site.register(TranscriptDelivery,AssessmentRecordAdmin)
+
+from .application_fees import ApplicationFeeCheckout
+admin.site.register(ApplicationFeeCheckout,AssessmentRecordAdmin)
+
+from .repeat_rules import CourseRepeatPolicy
+admin.site.register(CourseRepeatPolicy)
+
+from .cohort_analytics import AnalyticsCohort,CohortMember,CohortSnapshot,CohortSnapshotReview
+for model in [AnalyticsCohort,CohortMember,CohortSnapshot,CohortSnapshotReview]: admin.site.register(model,AssessmentRecordAdmin)
+
+from .trusted_devices import TrustedBrowser
+admin.site.register(TrustedBrowser,AssessmentRecordAdmin)
+
+from .external_audit import AuditExport
+admin.site.register(AuditExport,AssessmentRecordAdmin)
+
+from .sms import SMSDelivery
+admin.site.register(SMSDelivery,AssessmentRecordAdmin)
+
+from .lti import LTITool,LTIResource,LTILoginRequest
+admin.site.register(LTITool)
+for model in [LTIResource,LTILoginRequest]: admin.site.register(model,AssessmentRecordAdmin)

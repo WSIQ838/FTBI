@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.db import models
+from django.db import models,transaction
 from django.utils import timezone
 
 
@@ -22,5 +22,10 @@ class DurableNotification(models.Model):
     sent_at=models.DateTimeField(null=True,blank=True)
 
 
+@transaction.atomic
 def notify(user,category,subject,body,key):
-    return DurableNotification.objects.get_or_create(deduplication_key=key,defaults={"user":user,"category":category,"subject":subject,"body":body})[0]
+    notice,created=DurableNotification.objects.get_or_create(deduplication_key=key,defaults={"user":user,"category":category,"subject":subject,"body":body})
+    if created:
+        from .sms import queue_notification
+        queue_notification(notice)
+    return notice

@@ -11,6 +11,7 @@ from django.http import FileResponse,HttpResponse,HttpResponseForbidden
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from .documents import DocumentVersion,document_access
+from .object_storage import read_document
 from .attachments import SubmissionAttachment
 from .assessment_policy import SubmissionRevision
 from .credentials import CredentialArtifact
@@ -35,7 +36,7 @@ def build_archive(user):
         if len(rows)>MAX_FILES: raise ValidationError("Too many files for one archive. Contact records support.")
         for row in rows:
             if kind=="document" and not document_access(user,row.document): continue
-            total+=row.payload_size or 0
+            total+=(row.size if kind=="document" else row.payload_size or 0)
             selected.append((kind,query,field,name_field,row.pk))
             if len(selected)>MAX_FILES or total>MAX_BYTES: raise ValidationError("Archive exceeds 500 files or 50 MB. Contact records support for a reviewed export.")
     output=tempfile.TemporaryFile()
@@ -45,7 +46,7 @@ def build_archive(user):
             for kind,query,field,name_field,pk in selected:
                 row=query.filter(pk=pk).first()
                 if row is None or (kind=="document" and not document_access(user,row.document)): continue
-                payload=bytes(getattr(row,field));written+=len(payload)
+                payload=read_document(row) if kind=="document" else bytes(getattr(row,field));written+=len(payload)
                 if written>MAX_BYTES: raise ValidationError("Files changed beyond the export size limit. Try again later or contact records support.")
                 digest=hashlib.sha256(payload).hexdigest()
                 if kind in {"document","credential"} and digest!=row.sha256: raise ValidationError("A stored file failed its integrity check. Contact records support.")

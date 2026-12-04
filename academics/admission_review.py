@@ -33,6 +33,11 @@ def decide(request,pk):
         if not reviewable(request.user).filter(pk=pk).exists(): return HttpResponseForbidden()
         if item.status!="pending":
             return HttpResponseForbidden("Decision already recorded.")
+        from .application_fees import fee_cleared,ApplicationFeeCheckout
+        if ApplicationFeeCheckout.objects.filter(fee__application=item,status="pending").exists():
+            return HttpResponse("Resolve the online application payment before recording an admissions decision.",status=409)
+        if form.cleaned_data["decision"]=="accepted" and not fee_cleared(item):
+            return HttpResponse("The application fee requires confirmed payment or an approved waiver.",status=409)
         from .admission_letters import capture_letter
         status=form.cleaned_data["decision"]
         try: snapshot=capture_letter(item,status)
@@ -51,6 +56,8 @@ def activate_student(request,pk):
     with transaction.atomic():
         item=get_object_or_404(Application.objects.select_for_update(),pk=pk,status="accepted")
         if not reviewable(request.user).filter(pk=pk).exists(): return HttpResponseForbidden()
+        from .application_fees import fee_cleared
+        if not fee_cleared(item): return HttpResponse("The application fee is unresolved.",status=409)
         user=get_user_model().objects.select_for_update().get(pk=item.applicant_id)
         if not user.is_active or user.is_staff or user.is_superuser:
             return HttpResponseForbidden("Applicant account requires review.")

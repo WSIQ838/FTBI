@@ -165,7 +165,8 @@ def finish(request,purpose):
         device.sign_count=result.new_sign_count;device.backed_up=result.credential_backed_up;device.last_used=timezone.now()
         device.save(update_fields=["sign_count","backed_up","last_used"])
         AuditEvent.objects.create(actor=request.user,action="passkey_verified",target=str(device.pk))
-    otp_login(request,device);request.session.cycle_key()
+    from .trusted_devices import fresh_verification
+    otp_login(request,device);fresh_verification(request);request.session.cycle_key()
     return JsonResponse({"ok":True})
 
 

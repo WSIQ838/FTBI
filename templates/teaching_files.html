@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block content %}
+<h1>Teaching files — {{ course }}</h1>
+<p><a href="{% url 'course' course.pk %}">Back to course</a></p>
+{% if teaching %}<p>Files start hidden. Publish each file after reviewing its content and accessibility. Maximum 100 files, 5 MB each and 20 MB per course.</p>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button>Upload teaching file</button></form>
+<p><a href="{% url 'export_course_media' course.pk %}">Export course with teaching files</a> · <a href="{% url 'import_course_package' course.pk %}">Import into empty course</a></p>{% endif %}
+<ul>{% for file in files %}<li><a href="{% url 'download_teaching_file' file.pk %}">{{ file.title }}</a> — {{ file.original_name }} ({{ file.size }} bytes){% if file.lesson %} · {{ file.lesson.title }}{% endif %}
+{% if teaching %} — {{ file.published|yesno:"Published,Hidden" }}<form method="post">{% csrf_token %}<input type="hidden" name="file_id" value="{{ file.pk }}">{% if file.published %}<button name="action" value="hide">Hide</button>{% else %}<button name="action" value="publish">Publish</button>{% endif %}<button name="action" value="delete">Delete teaching file</button></form>{% endif %}</li>{% empty %}<li>No available teaching files.</li>{% endfor %}</ul>
+{% endblock %}

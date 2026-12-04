@@ -1,6 +1,8 @@
 import hashlib
 from pathlib import PurePath
 from django import forms
+from django.core.exceptions import ValidationError
+from .object_storage import read_document
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required,permission_required
 from django.db import transaction
@@ -41,6 +43,13 @@ def upload_document(request,kind,pk=0):
         title=forms.CharField(max_length=200)
     form=UploadForm(request.POST if request.method=="POST" else None,request.FILES if request.method=="POST" else None,initial={"title":existing.title if existing else ""})
     if request.method=="POST" and form.is_valid():
+        from django.conf import settings
+        from .object_storage import configuration
+        if settings.FTBI_S3_ENABLED:
+            try: configuration()
+            except ValidationError:
+                form.add_error(None,"Document storage configuration requires review. Contact records support.")
+                return render(request,"document_upload.html",{"form":form},status=503)
         with transaction.atomic():
             if application:
                 application=Application.objects.select_for_update().get(pk=application.pk)
@@ -73,9 +82,11 @@ def document_detail(request,pk):
 def document_download(request,pk):
     version=get_object_or_404(DocumentVersion.objects.select_related("document"),pk=pk)
     if not document_access(request.user,version.document): raise Http404()
-    if version.purged_at: return HttpResponse("This version’s file contents were erased under the reviewed retention policy.",status=410)
+    if version.purged_at: return HttpResponse("This version was withdrawn under the reviewed retention policy.",status=410)
+    try: payload=read_document(version)
+    except ValidationError: return HttpResponse("The document could not be retrieved safely. Contact records support.",status=503)
     AuditEvent.objects.create(actor=request.user,action="private_document_downloaded",target=str(pk))
-    response=HttpResponse(bytes(version.data),content_type="application/octet-stream")
+    response=HttpResponse(payload,content_type="application/octet-stream")
     response["Content-Disposition"]=content_disposition_header(True,version.original_name)
     response["Cache-Control"]="private, no-store"; response["X-Content-Type-Options"]="nosniff"
     return response

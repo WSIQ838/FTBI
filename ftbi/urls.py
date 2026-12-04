@@ -152,3 +152,36 @@ urlpatterns += [path("records/retention/",frv.retention_home,name="file_retentio
 
 from ftbi import passkeys
 urlpatterns += [path("account/passkeys/",passkeys.manage,name="passkey_manage"),path("account/passkeys/verify/",passkeys.verify,name="passkey_verify"),path("account/passkeys/<str:purpose>/begin/",passkeys.begin,name="passkey_begin"),path("account/passkeys/<str:purpose>/finish/",passkeys.finish,name="passkey_finish"),path("account/passkeys/<int:pk>/revoke/",passkeys.revoke,name="passkey_revoke")]
+
+from academics import application_fee_views as afv
+urlpatterns += [path("admissions/<int:pk>/fee/",afv.detail,name="application_fee"),path("finance/application-fees/",afv.queue,name="application_fee_queue"),path("finance/application-fees/<int:pk>/",afv.review,name="review_application_fee")]
+
+from academics import campus_views as cpv
+urlpatterns += [path("campuses/calendar/",cpv.calendar,name="campus_calendar"),path("registrar/campus-transfers/",cpv.transfers,name="campus_transfers"),path("registrar/campus-transfers/<int:pk>/review/",cpv.review_transfer,name="review_campus_transfer"),path("finance/campus-budgets/",cpv.budgets,name="campus_budgets"),path("finance/campus-budgets/<int:pk>/",cpv.budget,name="campus_budget"),path("finance/campus-budget-requests/<int:pk>/review/",cpv.review_budget_request,name="review_campus_budget_request")]
+
+from academics import prerequisite_exception_views as pev
+urlpatterns += [path("registrar/prerequisite-exceptions/",pev.exceptions,name="prerequisite_exceptions"),path("registrar/prerequisite-exceptions/<int:pk>/review/",pev.review,name="review_prerequisite_exception")]
+
+from academics import transcript_delivery_views as tdv
+urlpatterns += [path("credentials/<uuid:identifier>/delivery/",tdv.request_delivery,name="request_transcript_delivery"),path("account/transcript-deliveries/",tdv.deliveries,name="transcript_deliveries"),path("registrar/transcript-deliveries/",tdv.review_queue,name="transcript_delivery_review"),path("registrar/transcript-deliveries/<uuid:identifier>/review/",tdv.review,name="review_transcript_delivery"),path("transcript-deliveries/<uuid:identifier>/cancel/",tdv.cancel,name="cancel_transcript_delivery"),path("receive-transcript/<uuid:identifier>/",tdv.receive,name="receive_transcript")]
+
+from academics import application_fee_checkout as afc
+urlpatterns += [path("admissions/<int:pk>/fee/checkout/",afc.start,name="application_fee_checkout"),path("admissions/<int:pk>/fee/checkout/expire/",afc.expire,name="expire_application_fee_checkout")]
+
+from academics import cohort_views as cav
+urlpatterns += [path("reports/cohorts/",cav.cohorts,name="analytics_cohorts"),path("reports/cohorts/<int:pk>/",cav.cohort,name="analytics_cohort"),path("reports/cohort-snapshots/<int:pk>/",cav.snapshot,name="cohort_snapshot"),path("reports/cohort-snapshots/<int:pk>/review/",cav.review,name="review_cohort_snapshot")]
+
+from ftbi import trusted_devices
+urlpatterns += [path("account/trusted-browsers/",trusted_devices.manage,name="trusted_browsers"),path("account/trusted-browsers/<uuid:identifier>/revoke/",trusted_devices.revoke,name="revoke_trusted_browser")]
+
+from academics import sms_views
+urlpatterns += [path("account/sms/",sms_views.preferences,name="sms_preferences"),path("account/sms/withdraw/",sms_views.withdraw,name="sms_withdraw"),path("integrations/sms/inbound/",sms_views.inbound,name="sms_inbound")]
+
+from ftbi import lti_platform
+urlpatterns += [path("learning-tools/<int:pk>/launch/",lti_platform.launch,name="lti_launch"),path("integrations/lti/authorize/",lti_platform.authorize,name="lti_authorize"),path("integrations/lti/jwks/",lti_platform.jwks,name="lti_jwks"),path("faculty/<int:course_pk>/learning-tools/",lti_platform.manage,name="manage_lti_resources")]
+
+from academics import course_media_views
+urlpatterns += [path("courses/<int:pk>/files/",course_media_views.teaching_files,name="teaching_files"),path("teaching-files/<int:pk>/download/",course_media_views.download_teaching_file,name="download_teaching_file"),path("faculty/<int:pk>/export.zip",package_views.export_media,name="export_course_media")]
+
+from academics import xapi_views
+urlpatterns += [path("records/completion-sharing/", xapi_views.completion_sharing, name="completion_sharing")]

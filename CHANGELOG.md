@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Local build awaiting consolidated validation: application-fee workflows, campus calendars/transfers/budgets, prerequisite exceptions, consented third-party transcript delivery and private document object storage. See docs/BUILD_PROGRESS.md; these are not yet verified release features.
+
 - Correct outdated degree-audit, advisor-caseload and demographic-reporting manual statements against implemented behavior; preserve outstanding workflow and institutional acceptance limits.
 
 - Add isolated real SMTP/STARTTLS integration coverage for notification privacy, opt-out, authentication and certificate failures, retries and terminal failure. Institutional provider acceptance remains open.

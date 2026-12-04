@@ -36,7 +36,7 @@ def register_together(user,window_ids):
         existing=Enrollment.objects.filter(student=user,course=course).first()
         if existing and WithdrawalRequest.objects.filter(enrollment=existing,status="approved").exists(): raise ValidationError("A selected course was withdrawn. Contact the registrar.")
         if existing and existing.active: continue
-        if not prerequisites_met(profile,course,concurrent_courses=courses): raise ValidationError("A selected course has unmet prerequisites or corequisites.")
+        if not prerequisites_met(profile,course,concurrent_courses=courses): raise ValidationError("A selected course has unmet prerequisite, corequisite or repeat-course rules.")
         first=WaitlistEntry.objects.filter(course=course).first()
         if Enrollment.objects.filter(course=course,active=True).count()>=window.capacity or (first and first.student_id!=profile.pk):
             raise ValidationError("A selected course is full or has an earlier waitlist entry. No courses were registered; use individual registration to join a waitlist.")

@@ -75,8 +75,8 @@ def propose_batch(policy,actor,reason):
     policy=FileRetentionPolicy.objects.select_for_update().get(pk=policy.pk)
     rows=[];total=0
     for row in eligible(policy).defer("data").annotate(actual_size=Length("data"))[:500]:
-        if total+row.actual_size>50*1024*1024: break
-        total+=row.actual_size;rows.append(row_snapshot(row))
+        if total+row.size>50*1024*1024: break
+        total+=row.size;rows.append(row_snapshot(row))
     if not rows: raise ValidationError("No eligible obsolete versions.")
     data=snapshot(policy)
     batch=FileRetentionBatch.objects.create(policy=policy,policy_snapshot=data,rows=rows,digest=digest(data,rows),reason=reason,proposed_by=actor)
@@ -97,13 +97,15 @@ def apply_batch(batch,actor):
     document_ids=sorted({row["document"] for row in batch.rows})
     list(PrivateDocument.objects.select_for_update(no_key=True).filter(pk__in=document_ids).order_by("pk"))
     rows=list(DocumentVersion.objects.select_for_update().filter(pk__in=ids).defer("data").annotate(actual_size=Length("data")).order_by("pk"))
-    if len(rows)>500 or sum(row.actual_size for row in rows)>50*1024*1024: raise ValidationError("Batch exceeds the reviewed size limit.")
+    if len(rows)>500 or sum(row.size for row in rows)>50*1024*1024: raise ValidationError("Batch exceeds the reviewed size limit.")
     allowed=set(eligible(policy).filter(pk__in=ids).values_list("pk",flat=True))
     if len(rows)!=len(ids) or allowed!=set(ids) or [row_snapshot(row) for row in rows]!=batch.rows: raise ValidationError("Eligibility changed; nothing erased. Create a fresh proposal.")
+    from .object_storage import read_document
     for row in rows:
-        if len(row.data)!=row.size or hashlib.sha256(bytes(row.data)).hexdigest()!=row.sha256: raise ValidationError("Stored file integrity failed; nothing erased.")
+        read_document(row)
     now=timezone.now()
     DocumentVersion.objects.filter(pk__in=ids).update(data=b"",purged_at=now)
+    DocumentVersion.objects.filter(pk__in=ids).exclude(storage_key="").update(storage_state="delete_pending",storage_attempts=0,storage_next_attempt=now)
     batch.completed_at=now;batch.reviewed_by=actor;batch.save(update_fields=["completed_at","reviewed_by"])
     AuditEvent.objects.create(actor=actor,action="file_retention_applied",target=str(batch.pk))
     return len(rows)

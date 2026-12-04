@@ -144,3 +144,31 @@ from .monitoring import OperationAlert
 from .file_retention import FileRetentionPolicy,DocumentPreservationHold,FileRetentionBatch
 
 from .passkeys import PasskeyIdentity,PasskeyDevice,PasskeyChallenge
+
+from .application_fees import ApplicationFeePolicy,ApplicationFee,ApplicationFeeClaim,ApplicationFeeResolution
+
+from .campus_operations import CampusEvent,CampusTransfer,CampusBudget,CampusBudgetRequest
+
+from .prerequisite_exceptions import PrerequisiteException
+
+from .transcript_delivery import TranscriptDelivery
+
+from .application_fees import ApplicationFeeCheckout
+
+from .repeat_rules import CourseRepeatPolicy
+
+from .cohort_analytics import AnalyticsCohort,CohortMember,CohortSnapshot,CohortSnapshotReview
+
+from .trusted_devices import TrustedBrowser
+
+from .external_audit import AuditExport
+
+from .sms import SMSContact,SMSChallenge,SMSDelivery,SMSInboundReceipt
+
+from .sms import SMSDailyUsage
+
+from .lti import LTITool,LTIResource,LTILoginRequest
+
+from .course_media import CourseMedia
+
+from .xapi import XAPIStatement

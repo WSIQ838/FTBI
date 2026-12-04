@@ -36,6 +36,8 @@ def login_state(sender,request,user,**kwargs):
     state,_=AccountSecurity.objects.get_or_create(user=user)
     request.session["ftbi_session_epoch"]=state.session_epoch
     request.session.pop("ftbi_session_id",None)
+    request.session.pop("ftbi_trusted_browser",None)
+    request.session.pop("ftbi_mfa_verified_at",None)
     network=hashlib.sha256(request.META.get("REMOTE_ADDR","unknown").encode()).hexdigest()
     if state.last_network and state.last_network!=network:
         notify(user,"security","Sign-in from a different network","A sign-in used a different network address. If it was not yours, revoke your sessions and change your password.",f"new-network:{user.pk}:{network}:{timezone.localdate()}")
