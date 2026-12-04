@@ -1,0 +1,12 @@
+# Optional overlay for deployments that supply a private LTI signing key.
+services:
+  web:
+    environment:
+      FTBI_LTI_KEY_PATH: /run/ftbi/lti/signing.pem
+    volumes:
+      - type: bind
+        source: ${FTBI_LTI_HOST_KEY_DIRECTORY:?required for the LTI key overlay}
+        target: /run/ftbi/lti
+        read_only: true
+        bind:
+          create_host_path: false
