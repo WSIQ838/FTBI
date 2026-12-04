@@ -1,10 +1,24 @@
 {$FTBI_DOMAIN} {
     encode zstd gzip
-    request_body {
-        max_size 8MB
+    @coursePackageImport {
+        method POST
+        path_regexp ^/faculty/[0-9]+/import/$
     }
-    reverse_proxy web:8000 {
-        header_up X-Forwarded-Proto {scheme}
+    handle @coursePackageImport {
+        request_body {
+            max_size 25MB
+        }
+        reverse_proxy web:8000 {
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+    handle {
+        request_body {
+            max_size 8MB
+        }
+        reverse_proxy web:8000 {
+            header_up X-Forwarded-Proto {scheme}
+        }
     }
     header -Server
 }

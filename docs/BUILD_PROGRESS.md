@@ -1,6 +1,6 @@
 # Remaining build in progress
 
-Updated November 28, 2026 (America/Los_Angeles). Main remains verified through PR #57. The user requested implementation first, followed by a consolidated testing pass. The following work exists only on the local build branch and is **unverified**, not merged or released. Quick Django structural checks have passed; this does not establish behavior, concurrency, security, accessibility or integration acceptance.
+The following changes are on the FTBI deployment candidate branch. The local server passed readiness and a synthetic student sign-in and course smoke check. The existing SQLite suite passed with 208 tests executed and 16 skipped, and a new teaching-file archive test passed separately. GitHub production stack and external acceptance results are tracked separately.
 
 ## Implemented locally, awaiting consolidated validation
 
@@ -17,7 +17,7 @@ Updated November 28, 2026 (America/Los_Angeles). Main remains verified through P
 - SMS: optional Twilio adapter, phone verification/consent, generic durable notices, send budgets, provider polling and signed STOP handling; disabled and no texts sent.
 - Private document object storage: disabled S3-compatible adapter, durable database staging, conditional immutable writes, bounded verified reads, private proxy downloads and durable exact-object retention cleanup. Existing direct coursework attachments/revisions, credential PDFs and logos remain in the database. No cloud service was contacted and no institutional bucket was provisioned.
 
-Migrations 0028–0042 were generated. Only 0028 has been applied to the local development database so far. No production migration has been run. Regression, browser, concurrency, real-service and security tests for these changes are deferred until the remaining build is ready for the consolidated pass. All original checklist items and external acceptance requirements remain in scope.
+Migrations 0028–0042 are applied to the local development database. Production migrations and external provider validation are pending. All original checklist items and external acceptance requirements remain in scope.
 
 ## Still to build or complete
 
