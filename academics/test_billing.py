@@ -110,6 +110,27 @@ class BillingTests(TestCase):
         with self.assertRaises(ValidationError): verify_manual_payment(payment,self.finance)
         self.assertEqual(LedgerEntry.objects.count(),0)
 
+    @override_settings(FTBI_STRIPE_ENABLED=True,STRIPE_SECRET_KEY="test")
+    @patch("stripe.checkout.Session.retrieve")
+    def test_reconciliation_recovers_missing_session_and_posts_once(self,retrieve):
+        from io import StringIO
+        from django.core.management import call_command, CommandError
+        payment=PaymentRequest.objects.create(student=self.profile,amount=25,reference="stripe:initializing")
+        session={"id":"cs_recovered","status":"complete","payment_status":"paid","mode":"payment",
+                 "metadata":{"ftbi_payment_id":str(payment.pk)},"currency":"usd","amount_total":2500}
+        retrieve.return_value=dict(session,amount_total=2400)
+        with self.assertRaises(CommandError):
+            call_command("reconcile_tuition_checkout",str(payment.pk),session["id"],stdout=StringIO())
+        payment.refresh_from_db()
+        self.assertEqual(payment.reference,"stripe:initializing")
+        retrieve.return_value=session
+        for _ in range(2):
+            call_command("reconcile_tuition_checkout",str(payment.pk),session["id"],stdout=StringIO())
+        payment.refresh_from_db()
+        self.assertEqual(payment.status,"verified")
+        self.assertEqual(payment.ledger.amount,-25)
+        self.assertEqual(LedgerEntry.objects.filter(student=self.profile).count(),1)
+
     def test_expired_tuition_checkout_is_repeat_safe_and_does_not_credit_ledger(self):
         from .checkout import finish_tuition_session
         payment=PaymentRequest.objects.create(student=self.profile,amount=25,reference="stripe:cs_expired")

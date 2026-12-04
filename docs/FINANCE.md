@@ -43,3 +43,5 @@ Provider integration references reviewed: [Stripe refund creation](https://docs.
 ## Scholarship account credits
 
 Scholarship Administration can review budget-controlled awards and post or reverse institutional account credits. These credits appear in released account balances and financial-hold calculations. See SCHOLARSHIPS.md; approval alone reserves funds without posting a credit.
+
+For an unresolved online tuition payment, finance can identify the original checkout in Stripe and have an operator reconcile it using `reconcile_tuition_checkout` with the local payment request identifier and the exact Stripe Checkout session identifier. A matching confirmed payment posts one ledger credit. A matching unpaid expiration clears the pending checkout without crediting the ledger. If the session cannot be found or its outcome is ambiguous, leave the request unresolved. The recovery command never starts a checkout.
