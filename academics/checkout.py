@@ -39,8 +39,8 @@ def checkout(request):
         amount=form.cleaned_data["amount"] or balance
         if amount>balance:
             return HttpResponseBadRequest("Payment exceeds the account balance.")
-        item=PaymentRequest.objects.filter(student=student,status="pending",reference__startswith="stripe:",created__gt=timezone.now()-timedelta(hours=24)).order_by("pk").first()
-        if item and item.amount!=amount:
+        item=PaymentRequest.objects.filter(student=student,status="pending",reference__startswith="stripe:").order_by("pk").first()
+        if item and item.reference=="stripe:initializing" and item.amount!=amount:
             return HttpResponse("An online payment is already pending. Complete or wait for that checkout to expire before changing the amount.",status=409)
         if item is None:
             item=PaymentRequest.objects.create(student=student,amount=amount,reference="stripe:initializing")
@@ -48,9 +48,18 @@ def checkout(request):
     try:
         if item.reference!="stripe:initializing":
             session=stripe.checkout.Session.retrieve(item.reference.removeprefix("stripe:"))
+            if session.status=="expired":
+                result=finish_tuition_session(session,"checkout.session.expired")
+                if result.status_code==200:
+                    return HttpResponse("Checkout expired. Start a new payment from Payments.",status=409)
+                return result
             if session.status!="open":
                 return HttpResponse("Checkout is no longer open. Finance must reconcile its outcome before another payment.",status=409)
+            if item.amount!=amount:
+                return HttpResponse("An online payment is already pending for a different amount.",status=409)
             return redirect(session.url)
+        if item.created < timezone.now()-timedelta(hours=23):
+            return HttpResponse("Finance must reconcile this checkout before another payment can start.",status=409)
         session=stripe.checkout.Session.create(
             mode="payment",
             payment_method_types=["card"],
@@ -65,6 +74,8 @@ def checkout(request):
     with transaction.atomic():
         StudentProfile.objects.select_for_update().get(pk=item.student_id)
         locked=PaymentRequest.objects.select_for_update().get(pk=item.pk)
+        if locked.reference not in {"stripe:initializing","stripe:"+session.id} or locked.status!="pending":
+            return HttpResponse("Checkout state changed. Refresh Payments.",status=409)
         locked.reference="stripe:"+session.id
         locked.save(update_fields=["reference"])
     return redirect(session.url)
@@ -83,10 +94,17 @@ def webhook(request):
         if application_session.get("metadata",{}).get("ftbi_application_checkout"):
             from .application_fee_checkout import finish_session
             return finish_session(application_session,event["type"])
-    if event["type"]!="checkout.session.completed":
+    if event["type"] not in {"checkout.session.completed","checkout.session.expired"}:
         return HttpResponse(status=200)
-    session=event["data"]["object"]
-    if session.get("payment_status")!="paid":
+    return finish_tuition_session(event["data"]["object"],event["type"])
+
+
+def finish_tuition_session(session,event_type):
+    expired=event_type=="checkout.session.expired"
+    if expired:
+        if session.get("status")!="expired" or session.get("payment_status")!="unpaid":
+            return HttpResponseBadRequest("Checkout expiration mismatch.")
+    elif session.get("payment_status")!="paid":
         return HttpResponse(status=200)
     try:
         pk=int(session.get("metadata",{}).get("ftbi_payment_id",""))
@@ -101,8 +119,17 @@ def webhook(request):
             return HttpResponseBadRequest("Unknown payment.")
         if item.reference=="stripe:initializing":
             return HttpResponse(status=503)
-        if item.reference!="stripe:"+session["id"] or session.get("currency")!="usd" or session.get("amount_total")!=int(item.amount*100):
+        if item.reference!="stripe:"+str(session.get("id","")) or session.get("currency")!="usd" or session.get("amount_total")!=int(item.amount*100):
             return HttpResponseBadRequest("Payment mismatch.")
+        if expired:
+            if item.status=="expired":
+                return HttpResponse(status=200)
+            if item.status!="pending" or item.ledger_id:
+                return HttpResponse(status=409)
+            item.status="expired"
+            item.save(update_fields=["status"])
+            AuditEvent.objects.create(action="stripe_payment_expired",target=str(item.pk))
+            return HttpResponse(status=200)
         if item.status=="verified":
             return HttpResponse(status=200)
         if item.status!="pending":

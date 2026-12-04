@@ -110,6 +110,23 @@ class BillingTests(TestCase):
         with self.assertRaises(ValidationError): verify_manual_payment(payment,self.finance)
         self.assertEqual(LedgerEntry.objects.count(),0)
 
+    def test_expired_tuition_checkout_is_repeat_safe_and_does_not_credit_ledger(self):
+        from .checkout import finish_tuition_session
+        payment=PaymentRequest.objects.create(student=self.profile,amount=25,reference="stripe:cs_expired")
+        session={"id":"cs_expired","status":"expired","payment_status":"unpaid",
+                 "metadata":{"ftbi_payment_id":str(payment.pk)},"currency":"usd","amount_total":2500}
+        event="checkout.session.expired"
+        self.assertEqual(finish_tuition_session(dict(session,amount_total=2400),event).status_code,400)
+        payment.refresh_from_db()
+        self.assertEqual(payment.status,"pending")
+        self.assertEqual(finish_tuition_session(session,event).status_code,200)
+        self.assertEqual(finish_tuition_session(session,event).status_code,200)
+        self.assertEqual(finish_tuition_session(dict(session,payment_status="paid"),"checkout.session.completed").status_code,409)
+        payment.refresh_from_db()
+        self.assertEqual(payment.status,"expired")
+        self.assertIsNone(payment.ledger_id)
+        self.assertFalse(LedgerEntry.objects.filter(student=self.profile).exists())
+
     @override_settings(FTBI_STRIPE_ENABLED=True,STRIPE_SECRET_KEY="test",FTBI_PUBLIC_ORIGIN="https://college.example")
     @patch("academics.checkout.stripe.checkout.Session.retrieve")
     @patch("academics.checkout.stripe.checkout.Session.create")
