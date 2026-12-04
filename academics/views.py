@@ -8,6 +8,7 @@ from .forms import SubmissionForm, GradeForm
 from django.db import transaction
 from .assessment_policy import submission_open, archive_submission
 from .operations import AuditEvent
+from .staff_overview import staff_overview
 
 def visible_courses(user):
     return Course.objects.filter(Q(instructor=user) | Q(published=True, enrollments__student=user, enrollments__active=True)).distinct()
@@ -16,7 +17,10 @@ def visible_courses(user):
 def dashboard(request):
     preference=getattr(request,"portal_preference",None)
     order={"code":"code","title":"title","term":"-term__starts"}.get(getattr(preference,"course_order","code"),"code")
-    return render(request, "dashboard.html", {"courses":visible_courses(request.user).select_related("term","instructor").order_by(order,"pk")})
+    return render(request, "dashboard.html", {
+        "courses": visible_courses(request.user).select_related("term", "instructor").order_by(order, "pk"),
+        "staff_overview": staff_overview(request.user),
+    })
 
 @login_required
 def course(request, pk):
