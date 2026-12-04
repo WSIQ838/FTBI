@@ -24,6 +24,20 @@ test('keyboard sign-in, student submission, faculty grading and private access',
   await accessible(page, testInfo, 'sign-in-accessibility');
   await login(page, 'demo-' + testInfo.project.name);
   await accessible(page, testInfo, 'dashboard-accessibility');
+  if (testInfo.project.name === 'mobile') {
+    const navigation = page.getByRole('navigation', { name: 'Main navigation' });
+    const menu = navigation.getByRole('button', { name: 'Menu' });
+    const registration = navigation.getByRole('link', { name: 'Course registration' });
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await navigation.getByText('Learning', { exact: true }).click();
+    await expect(registration).toBeVisible();
+    await accessible(page, testInfo, 'mobile-menu-accessibility');
+    await menu.click();
+    await expect(registration).toBeHidden();
+    await expect(navigation.getByRole('link', { name: 'Dashboard' })).toBeVisible();
+  }
   await page.getByRole('link', { name: 'Portal preferences', exact: true }).click();
   await page.getByLabel('Timezone:').selectOption('America/Los_Angeles');
   await page.getByLabel('Show courses:').uncheck();
