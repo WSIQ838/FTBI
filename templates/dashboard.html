@@ -16,7 +16,25 @@
         </div>
         {% if staff_overview.term_url or staff_overview.term %}
           <div class="staff-term">
-            <span class="staff-term-label">Active academic period</span>
+            {% if staff_overview.terms %}
+              <form class="staff-term-form" method="get" action="{% url 'dashboard' %}">
+                <label class="staff-term-label" for="staff-term">Academic period</label>
+                <div class="staff-term-controls">
+                  <select id="staff-term" name="term"{% if perms.academics.view_course %} aria-describedby="staff-term-scope"{% endif %}>
+                    <option value=""{% if not staff_overview.selected_term %} selected{% endif %}>Current period</option>
+                    {% for term in staff_overview.terms %}
+                      <option value="{{ term.pk }}"{% if term == staff_overview.selected_term %} selected{% endif %}>{{ term.name }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="secondary">Apply</button>
+                </div>
+                {% if perms.academics.view_course %}
+                  <small id="staff-term-scope">Filters course and instructor counts.</small>
+                {% endif %}
+              </form>
+            {% else %}
+              <span class="staff-term-label">Academic period</span>
+            {% endif %}
             {% if staff_overview.term %}
               <strong>{% if staff_overview.term_url %}<a href="{{ staff_overview.term_url }}">{{ staff_overview.term.name }}</a>{% else %}{{ staff_overview.term.name }}{% endif %}</strong>
               <span class="staff-term-date">
@@ -26,6 +44,7 @@
               </span>
             {% else %}
               <strong>No active term</strong>
+              {% if perms.academics.view_course %}<small>Course and instructor counts cover all terms.</small>{% endif %}
             {% endif %}
           </div>
         {% endif %}
