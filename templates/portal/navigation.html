@@ -5,7 +5,7 @@
       <button type="button" class="portal-menu-toggle secondary" aria-expanded="false" aria-controls="portal-nav-links" hidden>Menu</button>
     </div>
     <div id="portal-nav-links">
-      {% include "portal/nav_link.html" with nav_name="campus_calendar" nav_label="Campus calendar" %}
+      {% include "portal/nav_link.html" with nav_name="campus_calendar" nav_label="Campus calendar" nav_keywords="schedule events dates" %}
       {% include "portal/nav_link.html" with nav_name="workspaces" nav_label="Workspaces" %}
       {% include "portal/nav_link.html" with nav_name="search" nav_label="Search" %}
       {% include "portal/nav_link.html" with nav_name="inbox" nav_label="Messages" %}
@@ -36,8 +36,8 @@
       <details class="portal-nav-group">
         <summary>Learning</summary>
         <div class="portal-nav-group-links">
-          {% include "portal/nav_link.html" with nav_name="catalog" nav_label="Course registration" %}
-          {% include "portal/nav_link.html" with nav_name="quizzes" nav_label="Assessments" %}
+          {% include "portal/nav_link.html" with nav_name="catalog" nav_label="Course registration" nav_keywords="classes catalog enrollment enroll" %}
+          {% include "portal/nav_link.html" with nav_name="quizzes" nav_label="Assessments" nav_keywords="quizzes tests exams" %}
           {% include "portal/nav_link.html" with nav_name="evaluations" nav_label="Course evaluations" %}
           {% if ai_enabled %}
             {% include "portal/nav_link.html" with nav_name="assistant" nav_label="AI assistant" %}
@@ -50,8 +50,10 @@
           {% include "portal/nav_link.html" with nav_name="student_services" nav_label="Student services overview" %}
           {% include "portal/nav_link.html" with nav_name="support_home" nav_label="Student support" %}
           {% include "portal/nav_link.html" with nav_name="student_record" nav_label="Academic record" %}
-          {% include "portal/nav_link.html" with nav_name="credential_list" nav_label="My credentials" %}
-          {% include "portal/nav_link.html" with nav_name="invoices" nav_label="Invoices and payment plans" %}
+          {% include "portal/nav_link.html" with nav_name="credential_list" nav_label="My credentials" nav_keywords="diplomas certificates" %}
+          {% if user.student_profile %}
+            {% include "portal/nav_link.html" with nav_name="invoices" nav_label="Invoices and payment plans" nav_keywords="tuition billing balance fees" %}
+          {% endif %}
           {% include "portal/nav_link.html" with nav_name="scholarships" nav_label="Scholarships" %}
           {% include "portal/nav_link.html" with nav_name="document_library" nav_label="Documents" %}
           {% include "portal/nav_link.html" with nav_name="admissions" nav_label="Admissions" %}
@@ -60,16 +62,20 @@
       <details class="portal-nav-group">
         <summary>Account and policies</summary>
         <div class="portal-nav-group-links">
-          {% include "portal/nav_link.html" with nav_name="mfa_setup" nav_label="Account security" %}
+          {% include "portal/nav_link.html" with nav_name="mfa_setup" nav_label="Account security" nav_keywords="mfa two factor authenticator recovery codes" %}
           {% include "portal/nav_link.html" with nav_name="account_sessions" nav_label="Active sessions" %}
           {% if passkeys_enabled %}
             {% include "portal/nav_link.html" with nav_name="passkey_manage" nav_label="Passkeys" %}
           {% endif %}
           {% include "portal/nav_link.html" with nav_name="password_change" nav_label="Change password" %}
-          {% include "portal/nav_link.html" with nav_name="recovery_codes" nav_label="Recovery codes" %}
+          {% if user.is_verified %}
+            {% include "portal/nav_link.html" with nav_name="recovery_codes" nav_label="Recovery codes" %}
+          {% endif %}
           {% include "portal/nav_link.html" with nav_name="notification_history" nav_label="Notification history" %}
           {% include "portal/nav_link.html" with nav_name="policies" nav_label="Institution policies" %}
-          {% include "portal/nav_link.html" with nav_name="demographics" nav_label="Optional demographic information" %}
+          {% if user.student_profile %}
+            {% include "portal/nav_link.html" with nav_name="demographics" nav_label="Optional demographic information" %}
+          {% endif %}
         </div>
       </details>
       {% if user.is_staff or perms.academics.view_operationalert or perms.academics.view_president_dashboard or perms.academics.view_dean_dashboard or perms.academics.view_institutionalreport or perms.academics.view_advisorassignment or perms.academics.add_issueddiploma and perms.academics.change_graduationapplication and perms.academics.view_finalgrade or perms.academics.add_issuedtranscript and perms.academics.change_transcriptrequest or perms.academics.view_fileretentionbatch or perms.academics.view_demographic_aggregates or perms.academics.view_applicationfee or perms.academics.view_campustransfer or perms.academics.view_campusbudget or perms.academics.view_prerequisiteexception or perms.academics.view_analyticscohort %}

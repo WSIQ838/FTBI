@@ -1,1 +1,34 @@
-{% extends "base.html" %}{% block content %}<h1>Admissions review</h1>{% for a in applications %}<article><h2>{{ a.applicant }} — {{ a.program }}</h2><p>{{ a.get_status_display }}</p><p><a href="{% url 'application_details' a.pk %}">Documents, notes and interviews</a></p>{{ a.statement|linebreaks }}{% if a.status == "pending" %}<form method="post" action="{% url 'admission_decide' a.pk %}">{% csrf_token %}{{ form.as_p }}<button>Record decision</button></form>{% elif a.status == "accepted" and perms.academics.add_studentprofile %}<form method="post" action="{% url 'activate_student' a.pk %}">{% csrf_token %}<button>Activate student record</button></form>{% endif %}</article>{% empty %}<p>No applications.</p>{% endfor %}{% endblock %}
+{% extends "base.html" %}
+{% block title %}Admissions review · {{ institution_short_name }}{% endblock %}
+{% block content %}
+  <div class="portal-page-heading"><div><h1>Admissions review</h1><p>Review applications and record decisions.</p></div></div>
+  {% for a in applications %}
+    <article aria-labelledby="application-{{ a.pk }}">
+      <div class="portal-page-heading">
+        <div><h2 id="application-{{ a.pk }}">{{ a.applicant }}</h2><p>{{ a.program }}</p></div>
+        <span class="portal-badge">{{ a.get_status_display }}</span>
+      </div>
+      <p><a href="{% url 'application_details' a.pk %}">Documents, notes and interviews</a></p>
+      {% if a.statement %}<details class="portal-disclosure"><summary>Application statement</summary>{{ a.statement|linebreaks }}</details>{% endif %}
+      {% if a.status == "pending" %}
+        <details class="portal-disclosure">
+          <summary>Review decision form</summary>
+          <form method="post" action="{% url 'admission_decide' a.pk %}">{% csrf_token %}
+            <p>
+              <label for="decision-{{ a.pk }}">Decision</label>
+              <select name="decision" id="decision-{{ a.pk }}" required>
+                <option value="">Choose a decision</option>
+                {% for value,label in form.fields.decision.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+              </select>
+            </p>
+            <button type="submit">Record decision</button>
+          </form>
+        </details>
+      {% elif a.status == "accepted" and perms.academics.add_studentprofile %}
+        <form method="post" action="{% url 'activate_student' a.pk %}">{% csrf_token %}<button type="submit">Activate student record</button></form>
+      {% endif %}
+    </article>
+  {% empty %}
+    <section><p class="portal-empty">No applications.</p></section>
+  {% endfor %}
+{% endblock %}

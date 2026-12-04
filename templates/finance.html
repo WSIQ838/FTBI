@@ -1,1 +1,58 @@
-{% extends "base.html" %}{% block content %}<h1>Finance</h1><p><a href="{% url 'payment_history' %}">Payment adjustments and disputes</a></p>{% if perms.academics.change_financialhold %}<form method="post" action="{% url 'refresh_financial_holds' %}">{% csrf_token %}<button>Reevaluate automatic financial holds</button></form>{% endif %}<p><a href="{% url 'new_invoice' %}">Issue invoice</a> · <a href="{% url 'financial_reconciliation' %}">Download reconciliation CSV</a></p>{% if perms.academics.view_paymentrequest and perms.academics.view_applicationfee %}<p><a href="{% url 'unresolved_checkout_report' %}">Download unresolved checkout report</a> for pending online payments at least 24 hours old (up to 100 per payment type).</p>{% endif %}<h2>Approved tuition schedules</h2>{% for schedule in schedules %}<form method="post" action="{% url 'run_billing' schedule.pk %}">{% csrf_token %}<p>{{ schedule.program }} / {{ schedule.term }}: {{ schedule.per_credit }} per credit + {{ schedule.term_fee }} term fee</p><button>Issue outstanding tuition invoices</button></form>{% empty %}<p>No active schedules. Authorized finance staff can maintain schedules in Administration.</p>{% endfor %}<h2>Manual payments awaiting verification</h2>{% for payment in pending %}<article><p>{{ payment.student }}: {{ payment.amount }} — {{ payment.reference }}</p><form method="post" action="{% url 'verify_payment' payment.pk %}">{% csrf_token %}<button>Confirm funds received and credit ledger</button></form></article>{% empty %}<p>No pending manual payments.</p>{% endfor %}<h2>Recent invoices</h2>{% for invoice in invoices %}<p><a href="{% url 'invoice' invoice.pk %}">{{ invoice.student }} — {{ invoice.description }}</a>: {{ invoice.amount }}</p>{% endfor %}{% endblock %}
+{% extends "base.html" %}
+{% block title %}Finance · {{ institution_short_name }}{% endblock %}
+{% block content %}
+  <div class="portal-page-heading">
+    <div><h1>Finance</h1><p>Review payments, issue invoices, and reconcile accounts.</p></div>
+    {% if perms.academics.add_invoice %}<a class="portal-action" href="{% url 'new_invoice' %}">Issue invoice</a>{% endif %}
+  </div>
+  <nav class="portal-jump" aria-label="Page sections">
+    <a href="#manual-payments">Manual payments</a><a href="#recent-invoices">Recent invoices</a>
+    <a href="#tuition-schedules">Tuition schedules</a><a href="#finance-tools">Reports and tools</a>
+  </nav>
+  <section id="manual-payments" aria-labelledby="payment-heading">
+    <h2 id="payment-heading">Manual payments awaiting verification</h2>
+    {% for payment in pending %}
+      <article>
+        <h3>{{ payment.student }}</h3>
+        <p>{{ payment.amount }} · {{ payment.reference }}</p>
+        {% if perms.academics.change_paymentrequest %}
+          <form method="post" action="{% url 'verify_payment' payment.pk %}">{% csrf_token %}<button type="submit">Confirm funds received and credit ledger</button></form>
+        {% endif %}
+      </article>
+    {% empty %}<p class="portal-empty">No pending manual payments.</p>{% endfor %}
+  </section>
+  <section id="recent-invoices" aria-labelledby="invoice-heading">
+    <h2 id="invoice-heading">Recent invoices</h2>
+    <ul class="portal-list" role="list">
+      {% for invoice in invoices %}<li><a href="{% url 'invoice' invoice.pk %}"><span>{{ invoice.student }} · {{ invoice.description }}</span><strong>{{ invoice.amount }}</strong></a></li>
+      {% empty %}<li class="portal-empty">No invoices issued.</li>{% endfor %}
+    </ul>
+  </section>
+  <section id="tuition-schedules" aria-labelledby="schedule-heading">
+    <h2 id="schedule-heading">Approved tuition schedules</h2>
+    {% for schedule in schedules %}
+      <article>
+        <h3>{{ schedule.program }} · {{ schedule.term }}</h3>
+        <p>{{ schedule.per_credit }} per credit + {{ schedule.term_fee }} term fee</p>
+        {% if perms.academics.add_invoice %}
+          <form method="post" action="{% url 'run_billing' schedule.pk %}">{% csrf_token %}<button type="submit">Issue outstanding tuition invoices</button></form>
+        {% endif %}
+      </article>
+    {% empty %}<p class="portal-empty">No active schedules. Authorized finance staff can maintain schedules in Administration.</p>{% endfor %}
+  </section>
+  <section id="finance-tools" aria-labelledby="finance-tools-heading">
+    <h2 id="finance-tools-heading">Reports and tools</h2>
+    <ul class="portal-list" role="list">
+      <li><a href="{% url 'payment_history' %}">Payment adjustments and disputes</a></li>
+      {% if perms.academics.view_invoice and perms.academics.view_paymentrequest and perms.academics.view_ledgerentry %}
+        <li><a href="{% url 'financial_reconciliation' %}">Download reconciliation CSV</a></li>
+      {% endif %}
+      {% if perms.academics.view_paymentrequest and perms.academics.view_applicationfee %}
+        <li><a href="{% url 'unresolved_checkout_report' %}">Download unresolved checkout report<small>Pending online payments at least 24 hours old</small></a></li>
+      {% endif %}
+    </ul>
+    {% if perms.academics.change_financialhold %}
+      <form method="post" action="{% url 'refresh_financial_holds' %}">{% csrf_token %}<button type="submit">Reevaluate automatic financial holds</button></form>
+    {% endif %}
+  </section>
+{% endblock %}

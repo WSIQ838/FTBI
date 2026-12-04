@@ -45,6 +45,7 @@
 .staff-term-form { margin-bottom: 8px; }
 .staff-term-controls { display: flex; gap: 8px; align-items: center; }
 .staff-term-controls select { min-width: 0; }
+.staff-term-controls button { flex: none; }
 
 .staff-term strong {
   display: block;

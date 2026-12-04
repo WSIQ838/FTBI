@@ -24,6 +24,20 @@ test('keyboard sign-in, student submission, faculty grading and private access',
   await accessible(page, testInfo, 'sign-in-accessibility');
   await login(page, 'demo-' + testInfo.project.name);
   await accessible(page, testInfo, 'dashboard-accessibility');
+  const findPage = page.getByRole('button', { name: 'Find a page', exact: true });
+  await findPage.click();
+  const finder = page.getByRole('dialog', { name: 'Find a page' });
+  const finderQuery = finder.getByRole('searchbox', { name: 'Search portal pages' });
+  await expect(finderQuery).toBeFocused();
+  await finderQuery.fill('tuition');
+  await expect(finder.getByRole('link', { name: /Invoices and payment plans/ })).toBeVisible();
+  await finderQuery.fill('finance billing');
+  await expect(finder.getByRole('link', { name: /Finance billing/ })).toHaveCount(0);
+  await expect(finder.getByRole('status')).toHaveText('No matching pages.');
+  await accessible(page, testInfo, 'page-finder-accessibility');
+  await page.keyboard.press('Escape');
+  await expect(finder).toBeHidden();
+  await expect(findPage).toBeFocused();
   if (testInfo.project.name === 'mobile') {
     const navigation = page.getByRole('navigation', { name: 'Main navigation' });
     const menu = navigation.getByRole('button', { name: 'Menu' });

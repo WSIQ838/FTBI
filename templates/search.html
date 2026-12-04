@@ -1,1 +1,43 @@
-{% extends "base.html" %}{% block content %}<h1>Search your courses</h1><form method="get">{{ form.as_p }}<button>Search</button></form>{% if searched %}<section><h2>Courses</h2>{% for c in courses %}<p><a href="{% url 'course' c.pk %}">{{ c }}</a></p>{% empty %}<p>No matching courses.</p>{% endfor %}<h2>Lessons</h2>{% for l in lessons %}<p><a href="{% url 'course' l.course_id %}">{{ l.title }}</a> · {{ l.course }}</p>{% empty %}<p>No matching lessons.</p>{% endfor %}<h2>Assignments</h2>{% for a in assignments %}<p><a href="{% url 'course' a.course_id %}">{{ a.title }}</a> · {{ a.course }}</p>{% empty %}<p>No matching assignments.</p>{% endfor %}</section>{% endif %}{% endblock %}
+{% extends "base.html" %}
+{% block title %}Search courses · {{ institution_short_name }}{% endblock %}
+{% block content %}
+  <div class="portal-page-heading"><div><h1>Search your courses</h1><p>Find courses, lessons, and assignments you can access.</p></div></div>
+  <section aria-labelledby="search-options">
+    <h2 id="search-options">Search options</h2>
+    <form method="get" role="search">
+      {{ form.non_field_errors }}
+      <div class="portal-filter-grid">
+        {% for field in form %}
+          <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+        {% endfor %}
+      </div>
+      <p class="portal-section-heading"><button type="submit">Search</button></p>
+    </form>
+  </section>
+  {% if searched %}
+    <h2 class="portal-section-heading">Results</h2>
+    <div class="portal-result-grid">
+      <section aria-labelledby="result-courses">
+        <h3 id="result-courses">Courses</h3>
+        <ul class="portal-list" role="list">
+          {% for item in courses %}<li><a href="{% url 'course' item.pk %}">{{ item }}</a></li>
+          {% empty %}<li class="portal-empty">No matching courses.</li>{% endfor %}
+        </ul>
+      </section>
+      <section aria-labelledby="result-lessons">
+        <h3 id="result-lessons">Lessons</h3>
+        <ul class="portal-list" role="list">
+          {% for item in lessons %}<li><a href="{% url 'course' item.course_id %}"><span>{{ item.title }}</span><small>{{ item.course }}</small></a></li>
+          {% empty %}<li class="portal-empty">No matching lessons.</li>{% endfor %}
+        </ul>
+      </section>
+      <section aria-labelledby="result-assignments">
+        <h3 id="result-assignments">Assignments</h3>
+        <ul class="portal-list" role="list">
+          {% for item in assignments %}<li><a href="{% url 'course' item.course_id %}"><span>{{ item.title }}</span><small>{{ item.course }}</small></a></li>
+          {% empty %}<li class="portal-empty">No matching assignments.</li>{% endfor %}
+        </ul>
+      </section>
+    </div>
+  {% endif %}
+{% endblock %}
