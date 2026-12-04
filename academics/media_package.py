@@ -4,12 +4,15 @@ import json
 import zlib
 from datetime import datetime
 from io import BytesIO
+from urllib.parse import urlsplit
+from uuid import UUID
 from zipfile import ZipFile, ZIP_STORED, BadZipFile
 from django.core.exceptions import ValidationError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import transaction
 from .course_media import CourseMedia, COURSE_LIMIT, FILE_LIMIT, validate_file
 from .course_package import export_course, import_course, record, indexed
+from .lti import LTIResource, LTITool, secure_url
 
 PACKAGE_LIMIT = COURSE_LIMIT + 3 * 1024 * 1024
 
@@ -43,6 +46,20 @@ def export_media_package(course):
     if len(rows) > 100 or sum(row.size for row in rows) > COURSE_LIMIT:
         raise ValidationError("Course teaching files exceed the exchange limit.")
     manifest = {"format": "ftbi-course-media", "version": 1, "course": export_course(course), "files": []}
+    module_indices = {module.pk: i for i, module in enumerate(course.modules.all())}
+    links = []
+    resources = list(course.lti_resources.filter(tool__enabled=True).select_related("tool").order_by("pk")[:101])
+    if len(resources) > 100:
+        raise ValidationError("Course learning tools exceed the exchange limit.")
+    for resource in resources:
+        if not exchangeable_target(resource.target_url):
+            continue
+        resource.full_clean()
+        resource.tool.full_clean()
+        links.append({"tool": str(resource.tool.deployment_id), "title": resource.title,
+                      "target": resource.target_url, "module": module_indices.get(resource.module_id)})
+    if links:
+        manifest.update(version=2, learning_tools=links)
     output = BytesIO()
     with ZipFile(output, "w", compression=ZIP_STORED) as archive:
         for i, row in enumerate(rows):
@@ -72,9 +89,15 @@ def read_media_package(payload):
             if sum(e.file_size for e in entries) > COURSE_LIMIT + 2 * 1024 * 1024:
                 raise ValidationError("Expanded archive is too large.")
             manifest = json.loads(bounded_read(archive, "manifest.json", 2 * 1024 * 1024), object_pairs_hook=unique_object)
-            record(manifest, ["format", "version", "course", "files"])
-            if manifest["format"] != "ftbi-course-media" or type(manifest["version"]) is not int or manifest["version"] != 1 or not isinstance(manifest["files"], list) or len(manifest["files"]) > 100:
+            record(manifest, ["format", "version", "course", "files", "learning_tools"], ["format", "version", "course", "files"])
+            version = manifest["version"]
+            if manifest["format"] != "ftbi-course-media" or type(version) is not int or version not in {1, 2} or not isinstance(manifest["files"], list) or len(manifest["files"]) > 100:
                 raise ValidationError("Unsupported media package.")
+            if (version == 2) != ("learning_tools" in manifest):
+                raise ValidationError("Learning tool links require archive version 2.")
+            links = manifest.get("learning_tools", [])
+            if not isinstance(links, list) or len(links) > 100:
+                raise ValidationError("Too many learning tool links.")
             expected = {"manifest.json"}
             files = []
             for i, row in enumerate(manifest["files"]):
@@ -90,14 +113,14 @@ def read_media_package(payload):
                 files.append((row, data))
             if set(names) != expected:
                 raise ValidationError("Archive contains unexpected entries.")
-            return manifest["course"], files
+            return manifest["course"], files, links
     except (BadZipFile, ValueError, UnicodeError, KeyError, RuntimeError, NotImplementedError, RecursionError, TypeError, OSError, zlib.error) as error:
         raise ValidationError("Invalid course archive.") from error
 
 
 @transaction.atomic
 def import_media_package(target, package, actor, shift_days=0):
-    course_data, files = package
+    course_data, files, links = package
     import_course(target, course_data, actor, shift_days=shift_days)
     # import_course preserves manifest order when assigning new lesson primary keys.
     lessons = list(target.lessons.order_by("pk"))
@@ -106,3 +129,24 @@ def import_media_package(target, package, actor, shift_days=0):
             title=row["title"], original_name=row["name"], data=data, size=len(data), sha256=row["sha256"], published=False)
         media.full_clean()
         media.save()
+    modules = list(target.modules.order_by("pk"))
+    for link in links:
+        record(link, ["tool", "title", "target", "module"])
+        if not isinstance(link["tool"], str) or not isinstance(link["title"], str) or not exchangeable_target(link["target"]):
+            raise ValidationError("Invalid learning tool link.")
+        try:
+            deployment = UUID(link["tool"])
+        except ValueError as error:
+            raise ValidationError("Invalid learning tool deployment.") from error
+        tool = LTITool.objects.filter(deployment_id=deployment, enabled=True).first()
+        if not tool:
+            raise ValidationError("Learning tool deployment is unavailable at this institution.")
+        tool.full_clean()
+        resource = LTIResource(course=target, tool=tool, title=link["title"], target_url=link["target"],
+            module=indexed(modules, link["module"]) if link["module"] is not None else None, published=False)
+        resource.full_clean()
+        resource.save()
+
+
+def exchangeable_target(value):
+    return isinstance(value, str) and secure_url(value) and not urlsplit(value).query
