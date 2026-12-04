@@ -91,6 +91,8 @@ FTBI_STRIPE_ENABLED = os.environ.get('FTBI_STRIPE_ENABLED','0') == '1'
 if FTBI_STRIPE_ENABLED:
     STRIPE_SECRET_KEY = os.environ['STRIPE_SECRET_KEY']
     STRIPE_WEBHOOK_SECRET = os.environ['STRIPE_WEBHOOK_SECRET']
+    if not STRIPE_SECRET_KEY.strip() or not STRIPE_WEBHOOK_SECRET.strip():
+        raise RuntimeError('Enabled Stripe requires both API and webhook credentials')
     FTBI_PUBLIC_ORIGIN = os.environ['FTBI_PUBLIC_ORIGIN'].rstrip('/')
     _origin = urlparse(FTBI_PUBLIC_ORIGIN)
     if _origin.scheme != 'https' or not _origin.hostname or _origin.path or _origin.query or _origin.fragment or _origin.username or _origin.password:
