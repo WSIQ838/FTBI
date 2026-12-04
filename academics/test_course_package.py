@@ -1,6 +1,6 @@
 import json
 from datetime import timedelta
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
@@ -34,6 +34,29 @@ class CoursePackageTests(TestCase):
 
     def upload(self,data):
         return self.client.post(reverse("import_course_package",args=[self.target.pk]),{"file":SimpleUploadedFile("course.json",json.dumps(data).encode())})
+
+    @override_settings(FTBI_CLAMAV_HOST="")
+    def test_teaching_file_zip_roundtrip_keeps_dates_and_private_files(self):
+        lesson = self.source.lessons.get()
+        data = b"Teaching material"
+        upload = self.client.post(reverse("teaching_files", args=[self.source.pk]), {
+            "title": "Reading", "lesson": lesson.pk, "file": SimpleUploadedFile("reading.txt", data)
+        })
+        self.assertEqual(upload.status_code, 302)
+        archive = self.client.get(reverse("export_course_media", args=[self.source.pk]))
+        self.assertEqual(archive.status_code, 200)
+        imported = self.client.post(reverse("import_course_package", args=[self.target.pk]), {
+            "file": SimpleUploadedFile("course.zip", archive.content), "shift_days": 7
+        })
+        self.assertEqual(imported.status_code, 302)
+        media = self.target.teaching_files.get()
+        self.assertEqual(media.lesson, self.target.lessons.get())
+        self.assertFalse(media.published)
+        self.assertEqual(self.target.assignments.get().due, self.source.assignments.get().due + timedelta(days=7))
+        download = reverse("download_teaching_file", args=[media.pk])
+        self.assertEqual(self.client.get(download).content, data)
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(download).status_code, 404)
 
     def test_roundtrip_preserves_authored_content_without_publication(self):
         self.assertEqual(self.upload(self.package).status_code,302)

@@ -2,6 +2,7 @@
 import hashlib
 import json
 import zlib
+from datetime import datetime
 from io import BytesIO
 from zipfile import ZipFile, ZIP_STORED, BadZipFile
 from django.core.exceptions import ValidationError
@@ -11,6 +12,13 @@ from .course_media import CourseMedia, COURSE_LIMIT, FILE_LIMIT, validate_file
 from .course_package import export_course, import_course, record, indexed
 
 PACKAGE_LIMIT = COURSE_LIMIT + 3 * 1024 * 1024
+
+
+class ArchiveJSONEncoder(DjangoJSONEncoder):
+    def default(self, value):
+        if isinstance(value, datetime):
+            return value.isoformat()
+        return super().default(value)
 
 
 def unique_object(pairs):
@@ -43,7 +51,7 @@ def export_media_package(course):
             archive.writestr(name, bytes(row.data))
             manifest["files"].append({"entry": name, "title": row.title, "name": row.original_name,
                 "lesson": indices.get(row.lesson_id), "size": row.size, "sha256": row.sha256})
-        encoded = json.dumps(manifest, cls=DjangoJSONEncoder).encode("utf-8")
+        encoded = json.dumps(manifest, cls=ArchiveJSONEncoder).encode("utf-8")
         if len(encoded) > 2 * 1024 * 1024:
             raise ValidationError("Course manifest exceeds 2 MB.")
         archive.writestr("manifest.json", encoded)
