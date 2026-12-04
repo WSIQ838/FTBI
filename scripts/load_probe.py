@@ -13,6 +13,9 @@ from urllib.parse import urlencode,urlsplit
 from urllib.request import HTTPCookieProcessor,HTTPRedirectHandler,Request,build_opener,ProxyHandler
 
 
+DASHBOARD_MARKER = b'data-page="dashboard"'
+
+
 class LocalRedirects(HTTPRedirectHandler):
     def __init__(self,origin):
         parsed=urlsplit(origin)
@@ -55,14 +58,14 @@ def prepare(origin):
     request=Request(origin+"/login/",data=body,headers={"Referer":origin+"/login/"})
     with opener.open(request,timeout=10) as response:  # nosec B310
         page=response.read(2*1024*1024)
-    if b"Your academic workspace" not in page: raise RuntimeError("Synthetic login failed.")
+    if DASHBOARD_MARKER not in page: raise RuntimeError("Synthetic login failed.")
     match=re.search(rb'href="/courses/([0-9]+)/"',page)
     if not match: raise RuntimeError("Synthetic enrolled course was not found.")
     return "; ".join(cookie.name+"="+cookie.value for cookie in jar),"/courses/"+match.group(1).decode()+"/"
 
 
 def run(origin,cookie,course,requests,limit):
-    routes=[("/",b"Your academic workspace"),(course,b"Learning demonstration"),("/catalog/",b"Course registration"),("/notifications/",b"Notification center")]
+    routes=[("/",DASHBOARD_MARKER),(course,b"Learning demonstration"),("/catalog/",b"Course registration"),("/notifications/",b"Notification center")]
     stages=[]
     def probe(index):
         path,expected=routes[index%len(routes)];start=time.perf_counter();ok=False

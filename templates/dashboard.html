@@ -3,7 +3,7 @@
 {% block title %}Dashboard · {{ institution_short_name }}{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="{% static 'ftbi/learning.css' %}">{% endblock %}
 {% block content %}
-<div class="learning-home">
+<div class="learning-home" data-page="dashboard">
   <div class="learning-hero">
     <h1>Welcome, {{ user.get_full_name|default:user.username }}</h1>
     {% if not portal_preference or portal_preference.show_courses %}
