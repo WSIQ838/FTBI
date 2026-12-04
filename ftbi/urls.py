@@ -185,3 +185,5 @@ urlpatterns += [path("courses/<int:pk>/files/",course_media_views.teaching_files
 
 from academics import xapi_views
 urlpatterns += [path("records/completion-sharing/", xapi_views.completion_sharing, name="completion_sharing")]
+
+urlpatterns += [path("finance/unresolved-checkouts.csv", billing_views.unresolved_checkout_report, name="unresolved_checkout_report")]
