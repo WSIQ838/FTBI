@@ -43,3 +43,5 @@ Provider integration references reviewed: [Stripe refund creation](https://docs.
 ## Scholarship account credits
 
 Scholarship Administration can review budget-controlled awards and post or reverse institutional account credits. These credits appear in released account balances and financial-hold calculations. See SCHOLARSHIPS.md; approval alone reserves funds without posting a credit.
+
+The Finance page offers an unresolved checkout CSV to staff with permission to view both tuition payment requests and application fees. It lists the oldest pending online payments at least 24 hours old, up to 100 per type. Use the local payment ID and session-recorded column to triage recovery. Exporting the report does not contact Stripe or update payment records. Keep the CSV in the finance workspace.
