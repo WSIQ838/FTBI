@@ -1,4 +1,6 @@
 .env
+.env.integrations
+.env.integrations.*
 .venv/
 __pycache__/
 *.pyc

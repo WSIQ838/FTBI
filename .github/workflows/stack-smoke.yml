@@ -26,6 +26,10 @@ jobs:
       - run: docker compose -f compose.production.yaml up -d --wait --wait-timeout 180 web
       - name: Verify production database, Redis and HTTP readiness
         run: docker compose -f compose.production.yaml exec -T web python scripts/stack_probe.py
+      - name: Verify optional integration settings stay scoped to the web service
+        run: |
+          printf '%s\n' 'FTBI_XAPI_APPROVAL_REFERENCE=synthetic-ci-only' > .env.integrations
+          docker compose -f compose.production.yaml -f compose.integrations.yaml config --format json | python -c 'import json, sys; services = json.load(sys.stdin)["services"]; key = "FTBI_XAPI_APPROVAL_REFERENCE"; assert services["web"]["environment"][key] == "synthetic-ci-only"; assert all(key not in data.get("environment", {}) for name, data in services.items() if name != "web")'
       - name: Verify the HTTPS reverse proxy serves the application
         run: |
           docker compose -f compose.production.yaml up -d proxy

@@ -1,0 +1,5 @@
+# Optional overlay. Only the application receives approved provider settings.
+services:
+  web:
+    env_file:
+      - .env.integrations

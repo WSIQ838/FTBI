@@ -1,5 +1,7 @@
 .git
 .env
+.env.integrations
+.env.integrations.*
 .venv
 db.sqlite3
 __pycache__
