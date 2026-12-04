@@ -10,9 +10,15 @@ Baseline confirmed: PR #21 merged into `55918912938420613bacaf5203a2e0aade0c381d
 
 [PR #58](https://github.com/WSIQ838/FTBI/pull/58) merged the deployment candidate into main at `bc6d6f30d2fca64eac18f7fa4233be0f48679bc1` after all twelve push and pull request workflows passed on the candidate head. The merge tree matches the tested tree. Migrations through 0042 and a synthetic student sign-in and course view also passed locally. [BUILD_PROGRESS.md](BUILD_PROGRESS.md) tracks the feature scope and remaining acceptance. A staging environment, approved service accounts, institutional security and privacy review, and production acceptance remain open.
 
-## Latest confirmed verification
+## December 3, 2026 verification
 
-As of November 27, 2026 (America/Los_Angeles), main includes PR #55 at `ee9662069e7f0c78db566d86c67aff883dc58ad4`. No stable version has been published. The following are confirmed merged milestones, with checks evaluated on each change's exact head:
+[PR #67](https://github.com/WSIQ838/FTBI/pull/67) merged at `e1c7a363eafbf709d8d42a160113b972c3baf1cf`. The merged build passed the [SQLite and PostgreSQL regression and migration checks](https://github.com/WSIQ838/FTBI/actions/runs/47269321844), [browser, mobile and sampled accessibility checks](https://github.com/WSIQ838/FTBI/actions/runs/47269321920), [production-stack smoke test](https://github.com/WSIQ838/FTBI/actions/runs/47269321849), [security analysis](https://github.com/WSIQ838/FTBI/actions/runs/47269321800), [synthetic load check](https://github.com/WSIQ838/FTBI/actions/runs/47269321976), and [encrypted recovery drill](https://github.com/WSIQ838/FTBI/actions/runs/47269321975).
+
+A Windows loopback deployment of the merged build used SQLite and synthetic data. All migrations applied through `0043_tuition_checkout_expiry`. Liveness and readiness returned HTTP 200. An enrolled student signed in and opened the seeded lesson. A signed-in student without enrollment received HTTP 404 for the same course. Public HTTPS staging still depends on an approved deployment domain, infrastructure and an identified operator. The external gates below remain open.
+
+## Earlier verified milestones
+
+The following changes were verified on their respective pull request heads.
 
 | Changes | Verified scope | Remaining limitation |
 | --- | --- | --- |
