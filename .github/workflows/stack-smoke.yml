@@ -17,6 +17,8 @@ jobs:
       FTBI_CLAMAV_HOST: scanner
     steps:
       - uses: actions/checkout@v4
+      - name: Validate the production Caddy configuration
+        run: docker compose -f compose.production.yaml run --rm --no-deps proxy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - run: docker compose -f compose.production.yaml build web
       - run: docker compose -f compose.production.yaml up -d --wait db cache
       - run: docker compose -f compose.production.yaml --profile scanner up -d scanner
