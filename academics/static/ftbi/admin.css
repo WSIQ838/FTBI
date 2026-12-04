@@ -1,0 +1,23 @@
+:root {
+  --header-bg: #223146;
+  --header-color: #f0f6fb;
+  --header-branding-color: #fff;
+  --breadcrumbs-bg: #354b65;
+  --breadcrumbs-fg: #e6f0fb;
+  --breadcrumbs-link-fg: #fff;
+  --primary: #354b65;
+  --secondary: #223146;
+  --button-bg: #294663;
+  --button-hover-bg: #223146;
+  --default-button-bg: #294663;
+  --default-button-hover-bg: #223146;
+}
+
+#header { padding-block: 15px; }
+#site-name { font-family: Georgia, serif; }
+div.breadcrumbs { padding-block: 10px; }
+.module { border-radius: 9px; overflow: hidden; }
+.module caption, .inline-group h2 { font-weight: 650; }
+#content-main :is(.object-tools a, input[type="submit"]) { border-radius: 7px; }
+#changelist-search input[type="text"] { border-radius: 7px; }
+:where(a, button, input, select, textarea):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

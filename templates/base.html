@@ -30,6 +30,7 @@
     </a>
     {% if user.is_authenticated %}
       <div class="account">
+        <button type="button" class="secondary portal-find-button" aria-haspopup="dialog" aria-controls="portal-finder" aria-keyshortcuts="Control+K Meta+K" hidden>Find a page <kbd aria-hidden="true">Ctrl K</kbd></button>
         <span class="account-name">{{ user.get_full_name|default:user.username }}</span>
         <a class="account-link" href="{% url 'preferences' %}">Portal preferences</a>
         <form method="post" action="{% url 'logout' %}">
@@ -48,6 +49,19 @@
       {% block content %}{% endblock %}
     </main>
   </div>
+  {% if user.is_authenticated %}
+    <dialog id="portal-finder" aria-labelledby="portal-finder-heading">
+      <div class="portal-finder-heading">
+        <h2 id="portal-finder-heading">Find a page</h2>
+        <form method="dialog"><button class="secondary">Close</button></form>
+      </div>
+      <label for="portal-finder-query">Search portal pages</label>
+      <input id="portal-finder-query" type="search" autocomplete="off" maxlength="150" autofocus>
+      <p id="portal-finder-status" class="portal-finder-status" role="status"></p>
+      <ul id="portal-finder-results" class="portal-finder-results" role="list"></ul>
+      <a id="portal-finder-course" href="{% url 'search' %}">Search course content</a>
+    </dialog>
+  {% endif %}
   <footer class="site-footer">
     <span>{{ institution_name }}</span><span>Times shown in {{ display_timezone }}</span>
   </footer>

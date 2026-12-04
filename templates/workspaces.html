@@ -1,1 +1,25 @@
-{% extends "base.html" %}{% block content %}<h1>Institutional workspaces</h1><p>Operational summaries based on your assigned permissions.</p>{% for panel in panels %}<section><h2>{{ panel.title }}</h2><div class="cards">{% for label,value in panel.metrics %}<article><small>{{ label }}</small><h2>{{ value }}</h2></article>{% endfor %}</div>{% for label,name in panel.links %}<p><a href="{% url name %}">{{ label }}</a></p>{% endfor %}</section>{% empty %}<p>No additional institutional workspace is assigned to your account.</p>{% endfor %}{% endblock %}
+{% extends "base.html" %}
+{% block title %}Workspaces · {{ institution_short_name }}{% endblock %}
+{% block content %}
+  <div class="portal-page-heading"><div><h1>Institutional workspaces</h1><p>Activity and actions for your assigned roles.</p></div></div>
+  {% if panels %}
+    <nav class="portal-jump" aria-label="Page sections">
+      {% for panel in panels %}<a href="#workspace-{{ panel.title|slugify }}">{{ panel.title }}</a>{% endfor %}
+    </nav>
+  {% endif %}
+  {% for panel in panels %}
+    <section id="workspace-{{ panel.title|slugify }}">
+      <div class="portal-page-heading">
+        <h2>{{ panel.title }}</h2>
+        {% if panel.links %}
+          <div class="portal-actions">{% for label,name in panel.links %}<a class="portal-action" href="{% url name %}">{{ label }}</a>{% endfor %}</div>
+        {% endif %}
+      </div>
+      <dl class="portal-result-grid">
+        {% for label,value in panel.metrics %}<div class="portal-stat"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+      </dl>
+    </section>
+  {% empty %}
+    <section><p class="portal-empty">No additional institutional workspace is assigned to your account.</p></section>
+  {% endfor %}
+{% endblock %}

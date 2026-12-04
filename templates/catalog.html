@@ -1,1 +1,22 @@
-{% extends "base.html" %}{% block content %}<h1>Course registration</h1><p><a href="{% url 'registration_cart' %}">Register related courses together</a></p>{% for w in windows %}<article><h2>{{ w.course }}</h2><p>{{ w.course.term }} · {{ w.course.credits }} credits</p><p>Registration closes {{ w.closes }}</p><form method="post" action="{% url 'register' w.pk %}">{% csrf_token %}<button>Register</button></form></article>{% empty %}<p>No open sections.</p>{% endfor %}{% endblock %}
+{% extends "base.html" %}
+{% block title %}Course registration · {{ institution_short_name }}{% endblock %}
+{% block content %}
+  <div class="portal-page-heading">
+    <div><h1>Course registration</h1><p>Browse sections that are accepting registrations.</p></div>
+    <a class="portal-action" href="{% url 'registration_cart' %}">Register related courses together</a>
+  </div>
+  {% if windows %}
+    <div class="portal-result-grid">
+      {% for w in windows %}
+        <article>
+          <h2>{{ w.course }}</h2>
+          <p>{{ w.course.term }} · {{ w.course.credits }} credits</p>
+          <p>Registration closes <time datetime="{{ w.closes|date:'c' }}">{{ w.closes }}</time></p>
+          <form method="post" action="{% url 'register' w.pk %}">{% csrf_token %}<button type="submit">Register</button></form>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section><p class="portal-empty">No open sections.</p></section>
+  {% endif %}
+{% endblock %}

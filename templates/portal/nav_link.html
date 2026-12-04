@@ -1,2 +1,2 @@
 {% if nav_arg %}{% url nav_name nav_arg as destination %}{% else %}{% url nav_name as destination %}{% endif %}
-<a href="{{ destination }}"{% if request.path == destination %} aria-current="page"{% endif %}>{{ nav_label }}</a>
+<a href="{{ destination }}"{% if nav_keywords %} data-search-terms="{{ nav_keywords }}"{% endif %}{% if request.path == destination %} aria-current="page"{% endif %}>{{ nav_label }}</a>
