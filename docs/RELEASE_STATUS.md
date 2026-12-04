@@ -6,9 +6,9 @@ The complete supplied scope is preserved in `MASTER_CHECKLIST.md`. Its inherited
 
 Baseline confirmed: PR #21 merged into `55918912938420613bacaf5203a2e0aade0c381d`; main workflow run `45501305662` succeeded. Only 37 test methods existed at that point. Passing them is not comprehensive coverage of the full checklist.
 
-## Current local build
+## Current deployment candidate
 
-Implementation-first work requested November 28 is tracked in [BUILD_PROGRESS.md](BUILD_PROGRESS.md). Its local changes are not merged or validated. Existing verified evidence below must not be taken as evidence for this build.
+[PR #58](https://github.com/WSIQ838/FTBI/pull/58) merged the deployment candidate into main at `bc6d6f30d2fca64eac18f7fa4233be0f48679bc1` after all twelve push and pull request workflows passed on the candidate head. The merge tree matches the tested tree. Migrations through 0042 and a synthetic student sign-in and course view also passed locally. [BUILD_PROGRESS.md](BUILD_PROGRESS.md) tracks the feature scope and remaining acceptance. A staging environment, approved service accounts, institutional security and privacy review, and production acceptance remain open.
 
 ## Latest confirmed verification
 
