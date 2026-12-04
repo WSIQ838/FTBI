@@ -182,3 +182,6 @@ urlpatterns += [path("learning-tools/<int:pk>/launch/",lti_platform.launch,name=
 
 from academics import course_media_views
 urlpatterns += [path("courses/<int:pk>/files/",course_media_views.teaching_files,name="teaching_files"),path("teaching-files/<int:pk>/download/",course_media_views.download_teaching_file,name="download_teaching_file"),path("faculty/<int:pk>/export.zip",package_views.export_media,name="export_course_media")]
+
+from academics import xapi_views
+urlpatterns += [path("records/completion-sharing/", xapi_views.completion_sharing, name="completion_sharing")]
