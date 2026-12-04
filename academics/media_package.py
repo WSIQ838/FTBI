@@ -17,6 +17,10 @@ from .lti import LTIResource, LTITool, secure_url
 PACKAGE_LIMIT = COURSE_LIMIT + 3 * 1024 * 1024
 
 
+class UnavailableLearningTool(ValidationError):
+    pass
+
+
 class ArchiveJSONEncoder(DjangoJSONEncoder):
     def default(self, value):
         if isinstance(value, datetime):
@@ -45,8 +49,9 @@ def export_media_package(course):
     rows = list(course.teaching_files.order_by("pk")[:101])
     if len(rows) > 100 or sum(row.size for row in rows) > COURSE_LIMIT:
         raise ValidationError("Course teaching files exceed the exchange limit.")
-    manifest = {"format": "ftbi-course-media", "version": 1, "course": export_course(course), "files": []}
-    module_indices = {module.pk: i for i, module in enumerate(course.modules.all())}
+    modules = list(course.modules.all())
+    manifest = {"format": "ftbi-course-media", "version": 1, "course": export_course(course, modules=modules), "files": []}
+    module_indices = {module.pk: i for i, module in enumerate(modules)}
     links = []
     resources = list(course.lti_resources.filter(tool__enabled=True).select_related("tool").order_by("pk")[:101])
     if len(resources) > 100:
@@ -140,7 +145,7 @@ def import_media_package(target, package, actor, shift_days=0):
             raise ValidationError("Invalid learning tool deployment.") from error
         tool = LTITool.objects.filter(deployment_id=deployment, enabled=True).first()
         if not tool:
-            raise ValidationError("Learning tool deployment is unavailable at this institution.")
+            raise UnavailableLearningTool("The archive uses a learning tool deployment that is unavailable here. Nothing was imported.")
         tool.full_clean()
         resource = LTIResource(course=target, tool=tool, title=link["title"], target_url=link["target"],
             module=indexed(modules, link["module"]) if link["module"] is not None else None, published=False)

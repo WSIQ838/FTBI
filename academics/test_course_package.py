@@ -35,6 +35,37 @@ class CoursePackageTests(TestCase):
     def upload(self,data):
         return self.client.post(reverse("import_course_package",args=[self.target.pk]),{"file":SimpleUploadedFile("course.json",json.dumps(data).encode())})
 
+    def test_lti_archive_rejects_disabled_tool_then_imports_an_unpublished_link(self):
+        from .lti import LTIResource, LTITool
+
+        tool = LTITool.objects.create(
+            name="Approved tool", enabled=True, approval_reference="TEST",
+            login_url="https://learning.example/login", redirect_uri="https://learning.example/launch",
+            launch_origin="https://learning.example",
+        )
+        LTIResource.objects.create(
+            course=self.source, module=self.source.modules.get(), tool=tool, title="Reading",
+            target_url="https://learning.example/reading", published=True,
+        )
+        archive = self.client.get(reverse("export_course_media", args=[self.source.pk]))
+        self.assertEqual(archive.status_code, 200)
+
+        def upload():
+            return self.client.post(reverse("import_course_package", args=[self.target.pk]), {
+                "file": SimpleUploadedFile("course.zip", archive.content),
+            })
+
+        LTITool.objects.filter(pk=tool.pk).update(enabled=False)
+        self.assertContains(upload(), "deployment that is unavailable here")
+        self.assertFalse(self.target.modules.exists())
+        self.assertFalse(self.target.lti_resources.exists())
+        LTITool.objects.filter(pk=tool.pk).update(enabled=True)
+        self.assertEqual(upload().status_code, 302)
+        link = self.target.lti_resources.get()
+        self.assertEqual(link.module, self.target.modules.get())
+        self.assertEqual(link.tool_id, tool.pk)
+        self.assertFalse(link.published)
+
     @override_settings(FTBI_CLAMAV_HOST="")
     def test_teaching_file_zip_roundtrip_keeps_dates_and_private_files(self):
         lesson = self.source.lessons.get()

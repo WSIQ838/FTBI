@@ -7,7 +7,7 @@ from django.http import JsonResponse,HttpResponse
 from django.shortcuts import get_object_or_404,render,redirect
 from .models import Course
 from .course_package import export_course,import_course
-from .media_package import export_media_package,read_media_package,import_media_package,PACKAGE_LIMIT
+from .media_package import export_media_package,read_media_package,import_media_package,PACKAGE_LIMIT,UnavailableLearningTool
 
 
 @login_required
@@ -59,6 +59,8 @@ def import_package(request,pk):
             else:
                 import_course(course,form.package,request.user,shift_days=form.cleaned_data["shift_days"] or 0)
             return redirect("faculty",pk=pk)
+        except UnavailableLearningTool as error:
+            form.add_error("file",error)
         except (ValidationError,ValueError,TypeError,KeyError,IntegrityError,RecursionError):
             form.add_error("file","Invalid package or nonempty target. Nothing was imported. Check fields, references, rubric points and prerequisite cycles.")
     return render(request,"package_import.html",{"form":form,"course":course})
