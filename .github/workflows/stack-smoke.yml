@@ -26,6 +26,12 @@ jobs:
       - run: docker compose -f compose.production.yaml up -d --wait --wait-timeout 180 web
       - name: Verify production database, Redis and HTTP readiness
         run: docker compose -f compose.production.yaml exec -T web python scripts/stack_probe.py
+      - name: Verify the HTTPS reverse proxy serves the application
+        run: |
+          docker compose -f compose.production.yaml up -d proxy
+          # localhost uses Caddy's disposable internal CA in this CI environment.
+          curl --insecure --fail --silent --show-error --max-time 5 --retry 15 --retry-all-errors --retry-delay 2 https://localhost/health/ready/
+          curl --insecure --fail --silent --show-error --max-time 5 https://localhost/login/ | grep -q 'csrfmiddlewaretoken'
       - name: Verify real antivirus and fail-closed behavior
         run: docker compose -f compose.production.yaml exec -T web python scripts/scanner_probe.py
       - name: Exercise PostgreSQL dump and disposable restore
