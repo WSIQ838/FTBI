@@ -2,6 +2,7 @@ from django.contrib.auth.views import LoginView
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.cache import cache
 from django.http import HttpResponse
+from django.shortcuts import redirect
 import hashlib
 
 class PortalAuthenticationForm(AuthenticationForm):
@@ -12,6 +13,12 @@ class PortalAuthenticationForm(AuthenticationForm):
 
 class LimitedLoginView(LoginView):
     authentication_form=PortalAuthenticationForm
+
+    def get(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            return redirect("dashboard")
+        return super().get(request, *args, **kwargs)
+
     def post(self,request,*args,**kwargs):
         from django.contrib.auth import get_user_model
         from django.utils import timezone
