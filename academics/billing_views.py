@@ -166,3 +166,21 @@ def reconciliation(request):
         if number.lstrip().startswith(("=","+","-","@")): number="'"+number
         writer.writerow([number]+[f"{amount:.2f}" for amount in [balance,total(Invoice.objects.filter(student=student)),paid,allocated,net-allocated,max(-balance,Decimal(0)),adjusted,restored,net]])
     return response
+
+
+@login_required
+@permission_required(("academics.view_paymentrequest", "academics.view_applicationfee"), raise_exception=True)
+def unresolved_checkout_report(request):
+    from datetime import timedelta
+    from django.utils import timezone
+    from .checkout_reporting import CHECKOUT_REPORT_COLUMNS, unresolved_checkout_rows
+
+    if not request.user.is_staff:
+        return HttpResponseForbidden()
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = 'attachment; filename="unresolved-checkouts.csv"'
+    response["Cache-Control"] = "private, no-store"
+    writer = csv.writer(response)
+    writer.writerow(CHECKOUT_REPORT_COLUMNS)
+    writer.writerows(unresolved_checkout_rows(timezone.now() - timedelta(hours=24), 100))
+    return response
