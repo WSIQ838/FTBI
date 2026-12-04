@@ -19,7 +19,7 @@ def dashboard(request):
     order={"code":"code","title":"title","term":"-term__starts"}.get(getattr(preference,"course_order","code"),"code")
     return render(request, "dashboard.html", {
         "courses": visible_courses(request.user).select_related("term", "instructor").order_by(order, "pk"),
-        "staff_overview": staff_overview(request.user),
+        "staff_overview": staff_overview(request.user, request.GET.get("term", "")),
     })
 
 @login_required

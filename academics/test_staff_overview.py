@@ -70,6 +70,7 @@ class StaffOverviewTests(TestCase):
 
         overview = self.dashboard(self.staff)
         self.assertIsNone(overview["term"])
+        self.assertEqual(overview["terms"], [])
         self.assertEqual(overview["metrics"], [])
         self.assertEqual(overview["finance"], [])
         self.assertEqual(overview["shortcuts"], [{"label": "Workspaces", "url": reverse("workspaces")}])
@@ -100,6 +101,23 @@ class StaffOverviewTests(TestCase):
         self.assertContains(sections, "CUR1")
         self.assertNotContains(sections, "OLD1")
         self.assertEqual(self.client.get(overview["metrics"][2]["url"]).status_code, 200)
+        changed = self.client.get(reverse("dashboard"), {"term": past.pk})
+        selected = changed.context["staff_overview"]
+        self.assertContains(changed, f'<option value="{past.pk}" selected>Prior cycle</option>', html=True)
+        self.assertEqual(selected["term"], past)
+        self.assertEqual(selected["metrics"][0]["value"], 1)
+        self.assertEqual(selected["metrics"][2:], overview["metrics"][2:])
+        self.assertContains(self.client.get(selected["metrics"][0]["url"]), "OLD1")
+
+        invalid = self.client.get(reverse("dashboard"), {"term": "not-a-term"})
+        self.assertEqual(invalid.context["staff_overview"]["term"], current)
+        self.assertIsNone(invalid.context["staff_overview"]["selected_term"])
+
+        self.grant(self.other_staff, "view_course")
+        self.client.force_login(self.other_staff)
+        restricted = self.client.get(reverse("dashboard"), {"term": past.pk})
+        self.assertNotContains(restricted, 'id="staff-term"')
+        self.assertEqual(restricted.context["staff_overview"]["metrics"][0]["value"], 3)
 
     def test_finance_cards_use_released_ledger_and_manual_queue(self):
         self.grant(self.staff, "view_invoice", "view_paymentrequest", "view_ledgerentry")

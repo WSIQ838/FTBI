@@ -34,11 +34,17 @@
 }
 
 .staff-term {
+  min-width: 0;
+  max-width: 100%;
   padding: 10px 15px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
 }
+
+.staff-term-form { margin-bottom: 8px; }
+.staff-term-controls { display: flex; gap: 8px; align-items: center; }
+.staff-term-controls select { min-width: 0; }
 
 .staff-term strong {
   display: block;

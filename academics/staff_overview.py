@@ -13,15 +13,19 @@ from .registrar import StudentProfile
 from .services import LedgerEntry
 
 
-def staff_overview(user):
+def staff_overview(user, period=""):
     if not user.is_staff:
         return None
 
     today = timezone.localdate()
     term_url = None
     term = None
+    terms = []
+    selected_term = None
     if user.has_perm("academics.view_term"):
-        term = Term.objects.filter(starts__lte=today, ends__gte=today).order_by("-starts", "pk").first()
+        terms = list(Term.objects.order_by("-starts", "pk"))
+        selected_term = next((item for item in terms if str(item.pk) == period), None)
+        term = selected_term or next((item for item in terms if item.starts <= today <= item.ends), None)
         term_url = reverse("admin:academics_term_changelist")
 
     metrics = []
@@ -83,6 +87,8 @@ def staff_overview(user):
     ]
     return {
         "term": term,
+        "terms": terms,
+        "selected_term": selected_term,
         "term_url": term_url,
         "metrics": metrics,
         "events": visible_campus_events(user).filter(ends__gte=timezone.now()).order_by("starts", "pk")[:5],
