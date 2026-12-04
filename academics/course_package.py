@@ -22,8 +22,10 @@ QUIZ_POLICY_FIELDS=["minutes","shuffle","max_attempts","select_count","attempt_r
 def fields(obj,names): return {name:getattr(obj,name) for name in names}
 
 
-def export_course(course):
-    modules=list(course.modules.all()); module_indices={m.pk:i for i,m in enumerate(modules)}
+def export_course(course, *, modules=None):
+    if modules is None:
+        modules = list(course.modules.all())
+    module_indices={m.pk:i for i,m in enumerate(modules)}
     categories=list(course.grade_categories.all()); category_indices={c.pk:i for i,c in enumerate(categories)}
     assignments=[]
     for a in course.assignments.all():
