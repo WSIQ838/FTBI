@@ -1,1 +1,167 @@
-{% extends "base.html" %}{% block content %}<h1>{{ course }}</h1><p>{{ course.term }} · {{ course.credits }} credits</p>{% if teaching %}<p><a href="{% url 'faculty' course.pk %}">Manage course content</a></p>{% endif %}<p><a href="{% url 'gradebook' course.pk %}">Weighted gradebook</a></p><p><a href="{% url 'discussions' course.pk %}">Course discussions</a></p><p><a href="{% url 'attendance_analytics' course.pk %}">Attendance participation</a></p><p><a href="{% url 'teaching_files' course.pk %}">Teaching files</a></p><section><h2>Syllabus</h2>{% if not teaching %}<p><a href="{% url 'course_progress' course.pk %}">My coursework progress</a></p>{% endif %}{{ course.syllabus|linebreaks }}</section><section><h2>Lessons</h2>{% for lesson, accessible, completed in lessons %}<h3>{{ lesson.title }}</h3>{% if accessible %}{{ lesson.body|linebreaks }}{% if lesson.video_url %}<p><a href="{{ lesson.video_url }}" rel="noopener noreferrer">Watch lesson video</a></p>{% endif %}{% if not teaching %}{% if completed %}<p>Lesson completed</p>{% else %}<form method="post" action="{% url 'complete_lesson' lesson.pk %}">{% csrf_token %}<button>Mark lesson complete</button></form>{% endif %}{% endif %}{% else %}<p>Complete prerequisite modules to unlock this lesson.</p>{% endif %}{% empty %}<p>No lessons yet.</p>{% endfor %}</section><section><h2>Assignments</h2>{% for a in course.assignments.all %}<h3>{{ a.title }}</h3><small>Due {{ a.due }}</small>{% if a.policy %}<p>Maximum {{ a.policy.max_submissions }} submissions. Late window: {{ a.policy.late_hours }} hours. Graded resubmissions: {{ a.policy.allow_graded_resubmission|yesno:"allowed,closed" }}.</p>{% endif %}{% for criterion in a.rubric.all %}<p>{{ criterion.title }} — {{ criterion.points }} points: {{ criterion.description }}</p>{% endfor %}{{ a.instructions|linebreaks }}{% if not teaching %}<a href="{% url 'submit' a.pk %}">Submit or edit work</a>{% endif %}{% empty %}<p>No assignments yet.</p>{% endfor %}</section><section><h2>Submissions and grades</h2>{% for s in submissions %}<article><h3>{{ s.assignment }}{% if teaching %} — {{ s.student }}{% endif %}</h3><pre>{{ s.body }}</pre>{% if s.attachment %}<p><a href="{% url 'download_attachment' s.pk %}">Download attachment</a></p>{% endif %}{% if not teaching %}<p><a href="{% url 'upload_attachment' s.pk %}">Attach coursework file</a> · <a href="{% url 'upload_document' 'coursework' s.pk %}">Add another file</a></p>{% endif %}<p><a href="{% url 'submission_history' s.pk %}">Version history</a></p>{% for d in s.privatedocument_set.all %}<p><a href="{% url 'document_detail' d.pk %}">{{ d.title }}</a></p>{% endfor %}<p>Grade: {{ s.grade|default_if_none:"Not graded" }}</p>{{ s.feedback|linebreaks }}{% if teaching %}<a href="{% url 'grade' s.pk %}">Grade submission</a>{% endif %}</article>{% empty %}<p>No submissions yet.</p>{% endfor %}</section><section><h2>External learning tools</h2>{% if teaching %}<p><a href="{% url 'manage_lti_resources' course.pk %}">Manage approved learning tools</a></p>{% endif %}<ul>{% for resource in lti_resources %}<li><a href="{% url 'lti_launch' resource.pk %}">{{ resource.title }}</a> — {{ resource.tool.name }}</li>{% empty %}<li>No published external resources.</li>{% endfor %}</ul></section>{% endblock %}
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ course.code }} · {{ course.title }} · {{ institution_short_name }}{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{% static 'ftbi/learning.css' %}">{% endblock %}
+{% block content %}
+<div class="learning-course">
+  <a class="learning-back" href="{% url 'dashboard' %}"><span aria-hidden="true">←</span> Back to dashboard</a>
+  <div class="learning-hero learning-hero--course">
+    <div>
+      <p class="learning-course-code">{{ course.code }} · Section {{ course.section }}</p>
+      <h1>{{ course.title }}</h1>
+      <p>{{ course.term }} · {{ course.credits }} credit{{ course.credits|pluralize }}</p>
+    </div>
+    {% if teaching %}
+      <a class="learning-hero-action" href="{% url 'faculty' course.pk %}">Manage course content <span aria-hidden="true">→</span></a>
+    {% else %}
+      <a class="learning-hero-action" href="{% url 'course_progress' course.pk %}">My coursework progress <span aria-hidden="true">→</span></a>
+    {% endif %}
+  </div>
+  <nav class="learning-jumps" aria-label="On this course page">
+    <a href="#lessons">Lessons</a>
+    <a href="#assignments">Assignments</a>
+    <a href="#submissions">Submissions and grades</a>
+    <a href="#syllabus">Syllabus</a>
+    <a href="#resources">Resources</a>
+  </nav>
+
+  <div class="learning-columns learning-columns--split">
+    <div class="learning-course-content">
+      <section class="learning-section" id="lessons" aria-labelledby="lessons-heading" tabindex="-1">
+        <div class="learning-heading"><h2 id="lessons-heading">Lessons</h2></div>
+        <div class="learning-content-card">
+          {% for lesson, accessible, completed in lessons %}
+            <article class="learning-content-item">
+              <div class="learning-item-heading">
+                <h3>{{ lesson.title }}</h3>
+                {% if not teaching %}
+                  {% if not accessible %}
+                    <span class="learning-pill learning-pill--muted">Locked</span>
+                  {% elif completed %}
+                    <span class="learning-pill">Lesson completed</span>
+                  {% endif %}
+                {% endif %}
+              </div>
+              {% if accessible %}
+                {{ lesson.body|linebreaks }}
+                {% if lesson.video_url %}
+                  <p><a href="{{ lesson.video_url }}" rel="noopener noreferrer">Watch lesson video</a></p>
+                {% endif %}
+                {% if not teaching and not completed %}
+                  <form method="post" action="{% url 'complete_lesson' lesson.pk %}">
+                    {% csrf_token %}
+                    <button type="submit">Mark lesson complete</button>
+                  </form>
+                {% endif %}
+              {% else %}
+                <p>Complete prerequisite modules to unlock this lesson.</p>
+              {% endif %}
+            </article>
+          {% empty %}
+            <p class="learning-empty-text">No lessons yet.</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="learning-section" id="assignments" aria-labelledby="assignments-heading" tabindex="-1">
+        <div class="learning-heading"><h2 id="assignments-heading">Assignments</h2></div>
+        <div class="learning-content-card">
+          {% for a in course.assignments.all %}
+            <article class="learning-content-item">
+              <h3>{{ a.title }}</h3>
+              <p class="learning-meta">Due <time datetime="{{ a.due|date:'c' }}">{{ a.due }}</time></p>
+              {{ a.instructions|linebreaks }}
+              {% if a.policy %}
+                <p class="learning-meta">Maximum {{ a.policy.max_submissions }} submissions. Late window: {{ a.policy.late_hours }} hours. Graded resubmissions: {{ a.policy.allow_graded_resubmission|yesno:"allowed,closed" }}.</p>
+              {% endif %}
+              {% if a.rubric.all %}
+                <details class="learning-rubric">
+                  <summary>Grading rubric</summary>
+                  <ul>
+                    {% for criterion in a.rubric.all %}
+                      <li><strong>{{ criterion.title }}</strong> · {{ criterion.points }} points<br>{{ criterion.description }}</li>
+                    {% endfor %}
+                  </ul>
+                </details>
+              {% endif %}
+              {% if not teaching %}
+                <a class="learning-item-action" href="{% url 'submit' a.pk %}">Submit or edit work <span aria-hidden="true">→</span></a>
+              {% endif %}
+            </article>
+          {% empty %}
+            <p class="learning-empty-text">No assignments yet.</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="learning-section" id="submissions" aria-labelledby="submissions-heading" tabindex="-1">
+        <div class="learning-heading"><h2 id="submissions-heading">Submissions and grades</h2></div>
+        <div class="learning-content-card">
+          {% for s in submissions %}
+            <article class="learning-content-item">
+              <h3>{{ s.assignment }}{% if teaching %} — {{ s.student }}{% endif %}</h3>
+              <p class="learning-meta"><strong>Grade:</strong> {{ s.grade|default_if_none:"Not graded" }}</p>
+              <pre>{{ s.body }}</pre>
+              {{ s.feedback|linebreaks }}
+              <ul class="learning-inline-links" role="list">
+                {% if s.attachment %}<li><a href="{% url 'download_attachment' s.pk %}">Download attachment</a></li>{% endif %}
+                {% if not teaching %}
+                  <li><a href="{% url 'upload_attachment' s.pk %}">Attach coursework file</a></li>
+                  <li><a href="{% url 'upload_document' 'coursework' s.pk %}">Add another file</a></li>
+                {% endif %}
+                <li><a href="{% url 'submission_history' s.pk %}">Version history</a></li>
+                {% for d in s.privatedocument_set.all %}
+                  <li><a href="{% url 'document_detail' d.pk %}">{{ d.title }}</a></li>
+                {% endfor %}
+              </ul>
+              {% if teaching %}<a class="learning-item-action" href="{% url 'grade' s.pk %}">Grade submission</a>{% endif %}
+            </article>
+          {% empty %}
+            <p class="learning-empty-text">No submissions yet.</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="learning-section" id="syllabus" aria-labelledby="syllabus-heading" tabindex="-1">
+        <div class="learning-heading"><h2 id="syllabus-heading">Syllabus</h2></div>
+        <div class="learning-content-card">
+          {% if course.syllabus %}
+            <div class="learning-content-item">{{ course.syllabus|linebreaks }}</div>
+          {% else %}
+            <p class="learning-empty-text">No syllabus yet.</p>
+          {% endif %}
+        </div>
+      </section>
+    </div>
+
+    <div class="learning-resources">
+      <section class="learning-section" id="resources" aria-labelledby="course-resources" tabindex="-1">
+        <div class="learning-heading"><h2 id="course-resources">Course resources</h2></div>
+        <ul class="learning-link-list" role="list">
+          <li><a href="{% url 'gradebook' course.pk %}">Weighted gradebook <span aria-hidden="true">→</span></a></li>
+          <li><a href="{% url 'discussions' course.pk %}">Course discussions <span aria-hidden="true">→</span></a></li>
+          <li><a href="{% url 'attendance_analytics' course.pk %}">Attendance participation <span aria-hidden="true">→</span></a></li>
+          <li><a href="{% url 'teaching_files' course.pk %}">Teaching files <span aria-hidden="true">→</span></a></li>
+        </ul>
+      </section>
+      <section class="learning-section" aria-labelledby="course-tools">
+        <div class="learning-heading"><h2 id="course-tools">External learning tools</h2></div>
+        <div class="learning-content-card">
+          <div class="learning-content-item">
+            {% if teaching %}<a href="{% url 'manage_lti_resources' course.pk %}">Manage approved learning tools</a>{% endif %}
+            {% if lti_resources %}
+              <ul class="learning-external-list">
+                {% for resource in lti_resources %}
+                  <li><a href="{% url 'lti_launch' resource.pk %}">{{ resource.title }}</a><small>{{ resource.tool.name }}</small></li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="learning-meta">No published external resources.</p>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

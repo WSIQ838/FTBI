@@ -1,0 +1,136 @@
+<aside class="portal-sidebar">
+  <nav class="portal-nav" aria-label="Main navigation">
+    <div class="portal-nav-top">
+      {% include "portal/nav_link.html" with nav_name="dashboard" nav_label="Dashboard" %}
+      <button type="button" class="portal-menu-toggle secondary" aria-expanded="false" aria-controls="portal-nav-links" hidden>Menu</button>
+    </div>
+    <div id="portal-nav-links">
+      {% include "portal/nav_link.html" with nav_name="workspaces" nav_label="Workspaces" %}
+      {% include "portal/nav_link.html" with nav_name="search" nav_label="Search" %}
+      {% include "portal/nav_link.html" with nav_name="inbox" nav_label="Messages" %}
+      {% include "portal/nav_link.html" with nav_name="notifications" nav_label="Notifications" %}
+      <details class="portal-nav-group">
+        <summary>Learning</summary>
+        <div class="portal-nav-group-links">
+          {% include "portal/nav_link.html" with nav_name="catalog" nav_label="Course registration" %}
+          {% include "portal/nav_link.html" with nav_name="quizzes" nav_label="Assessments" %}
+          {% include "portal/nav_link.html" with nav_name="evaluations" nav_label="Course evaluations" %}
+          {% include "portal/nav_link.html" with nav_name="campus_calendar" nav_label="Campus calendar" %}
+          {% if ai_enabled %}
+            {% include "portal/nav_link.html" with nav_name="assistant" nav_label="AI assistant" %}
+          {% endif %}
+        </div>
+      </details>
+      <details class="portal-nav-group">
+        <summary>Student services</summary>
+        <div class="portal-nav-group-links">
+          {% include "portal/nav_link.html" with nav_name="student_services" nav_label="Student services overview" %}
+          {% include "portal/nav_link.html" with nav_name="support_home" nav_label="Student support" %}
+          {% include "portal/nav_link.html" with nav_name="student_record" nav_label="Academic record" %}
+          {% include "portal/nav_link.html" with nav_name="credential_list" nav_label="My credentials" %}
+          {% include "portal/nav_link.html" with nav_name="invoices" nav_label="Invoices and payment plans" %}
+          {% include "portal/nav_link.html" with nav_name="scholarships" nav_label="Scholarships" %}
+          {% include "portal/nav_link.html" with nav_name="document_library" nav_label="Documents" %}
+          {% include "portal/nav_link.html" with nav_name="admissions" nav_label="Admissions" %}
+        </div>
+      </details>
+      <details class="portal-nav-group">
+        <summary>Account and policies</summary>
+        <div class="portal-nav-group-links">
+          {% include "portal/nav_link.html" with nav_name="mfa_setup" nav_label="Account security" %}
+          {% include "portal/nav_link.html" with nav_name="account_sessions" nav_label="Active sessions" %}
+          {% if passkeys_enabled %}
+            {% include "portal/nav_link.html" with nav_name="passkey_manage" nav_label="Passkeys" %}
+          {% endif %}
+          {% include "portal/nav_link.html" with nav_name="password_change" nav_label="Change password" %}
+          {% include "portal/nav_link.html" with nav_name="recovery_codes" nav_label="Recovery codes" %}
+          {% include "portal/nav_link.html" with nav_name="notification_history" nav_label="Notification history" %}
+          {% include "portal/nav_link.html" with nav_name="policies" nav_label="Institution policies" %}
+          {% include "portal/nav_link.html" with nav_name="demographics" nav_label="Optional demographic information" %}
+        </div>
+      </details>
+      {% if user.is_staff or perms.academics.view_operationalert or perms.academics.view_president_dashboard or perms.academics.view_dean_dashboard or perms.academics.view_institutionalreport or perms.academics.view_advisorassignment or perms.academics.add_issueddiploma and perms.academics.change_graduationapplication and perms.academics.view_finalgrade or perms.academics.view_fileretentionbatch or perms.academics.change_application or perms.academics.view_demographic_aggregates or perms.academics.view_studentprofile and perms.academics.view_enrollment and perms.academics.view_application or perms.academics.view_applicationfee or perms.academics.view_campustransfer or perms.academics.view_campusbudget or perms.academics.view_prerequisiteexception or perms.academics.view_analyticscohort %}
+        <details class="portal-nav-group">
+          <summary>Staff tools</summary>
+          <div class="portal-nav-group-links">
+            {% if perms.academics.view_operationalert %}
+              {% include "portal/nav_link.html" with nav_name="operations" nav_label="Operations" %}
+            {% endif %}
+            {% if perms.academics.view_president_dashboard %}
+              {% include "portal/nav_link.html" with nav_name="leadership_dashboard" nav_label="President dashboard" nav_arg="president" %}
+            {% endif %}
+            {% if perms.academics.view_dean_dashboard %}
+              {% include "portal/nav_link.html" with nav_name="leadership_dashboard" nav_label="Dean dashboard" nav_arg="dean" %}
+            {% endif %}
+            {% if perms.academics.view_institutionalreport %}
+              {% include "portal/nav_link.html" with nav_name="report_builder" nav_label="Report builder" %}
+            {% endif %}
+            {% if perms.academics.view_advisorassignment %}
+              {% include "portal/nav_link.html" with nav_name="caseload" nav_label="Advising" %}
+            {% endif %}
+            {% if perms.academics.add_issueddiploma and perms.academics.change_graduationapplication and perms.academics.view_finalgrade %}
+              {% include "portal/nav_link.html" with nav_name="diploma_queue" nav_label="Diploma issuance" %}
+            {% endif %}
+            {% if perms.academics.view_fileretentionbatch %}
+              {% include "portal/nav_link.html" with nav_name="file_retention" nav_label="File retention" %}
+            {% endif %}
+            {% if perms.academics.change_application %}
+              {% include "portal/nav_link.html" with nav_name="admission_review" nav_label="Admissions review" %}
+            {% endif %}
+            {% if perms.academics.view_demographic_aggregates %}
+              {% include "portal/nav_link.html" with nav_name="demographic_report" nav_label="Demographic aggregates" %}
+            {% endif %}
+            {% if user.is_staff %}
+              {% include "portal/nav_link.html" with nav_name="admin:index" nav_label="Administration" %}
+            {% endif %}
+            {% if user.is_staff and perms.academics.change_institutionsettings %}
+              {% include "portal/nav_link.html" with nav_name="institution_settings" nav_label="Institution settings" %}
+            {% endif %}
+            {% if user.is_staff and perms.academics.add_studentprofile %}
+              {% include "portal/nav_link.html" with nav_name="import_preview" nav_label="Import students" nav_arg="students" %}
+            {% endif %}
+            {% if user.is_staff and perms.academics.add_course %}
+              {% include "portal/nav_link.html" with nav_name="import_preview" nav_label="Import courses" nav_arg="courses" %}
+            {% endif %}
+            {% if user.is_staff and perms.academics.view_finalgrade %}
+              {% include "portal/nav_link.html" with nav_name="final_grade_queue" nav_label="Final grades" %}
+            {% endif %}
+            {% if user.is_staff and perms.academics.change_withdrawalrequest %}
+              {% include "portal/nav_link.html" with nav_name="withdrawal_queue" nav_label="Withdrawal review" %}
+            {% endif %}
+            {% if user.is_staff and perms.academics.add_academicstanding %}
+              {% include "portal/nav_link.html" with nav_name="academic_standing" nav_label="Academic standing" %}
+            {% endif %}
+            {% if user.is_staff and perms.academics.change_aiconfiguration %}
+              {% include "portal/nav_link.html" with nav_name="ai_configuration" nav_label="AI controls" %}
+            {% endif %}
+            {% if user.is_staff and perms.academics.change_accountsecurity %}
+              {% include "portal/nav_link.html" with nav_name="account_control" nav_label="Account controls" %}
+            {% endif %}
+            {% if user.is_staff and perms.academics.view_invoice %}
+              {% include "portal/nav_link.html" with nav_name="finance" nav_label="Finance billing" %}
+            {% endif %}
+            {% if perms.academics.view_studentprofile and perms.academics.view_enrollment and perms.academics.view_application %}
+              {% include "portal/nav_link.html" with nav_name="reports" nav_label="Institutional reports" %}
+            {% endif %}
+            {% if perms.academics.view_applicationfee %}
+              {% include "portal/nav_link.html" with nav_name="application_fee_queue" nav_label="Application fees" %}
+            {% endif %}
+            {% if perms.academics.view_campustransfer %}
+              {% include "portal/nav_link.html" with nav_name="campus_transfers" nav_label="Campus transfers" %}
+            {% endif %}
+            {% if perms.academics.view_campusbudget %}
+              {% include "portal/nav_link.html" with nav_name="campus_budgets" nav_label="Campus budgets" %}
+            {% endif %}
+            {% if perms.academics.view_prerequisiteexception %}
+              {% include "portal/nav_link.html" with nav_name="prerequisite_exceptions" nav_label="Prerequisite exceptions" %}
+            {% endif %}
+            {% if perms.academics.view_analyticscohort %}
+              {% include "portal/nav_link.html" with nav_name="analytics_cohorts" nav_label="Cohort analytics" %}
+            {% endif %}
+          </div>
+        </details>
+      {% endif %}
+    </div>
+  </nav>
+</aside>

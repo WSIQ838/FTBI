@@ -1,1 +1,73 @@
-{% extends "base.html" %}{% block content %}<h1>Welcome, {{ user.get_full_name|default:user.username }}</h1><p>Your academic workspace</p>{% if not portal_preference or portal_preference.show_services %}<section><a href="{% url 'student_record' %}">Academic record</a> · <a href="{% url 'catalog' %}">Course registration</a> · <a href="{% url 'admissions' %}">Admissions</a></section><p><a href="{% url 'student_services' %}">Student services</a></p><p><a href="{% url 'quizzes' %}">Quizzes and exams</a></p><p><a href="{% url 'inbox' %}">Messages</a>{% if perms.academics.view_studentprofile and perms.academics.view_enrollment and perms.academics.view_application %} · <a href="{% url 'reports' %}">Reports</a>{% endif %}</p>{% if perms.academics.add_issuedtranscript and perms.academics.change_transcriptrequest %}<p><a href="{% url 'transcript_queue' %}">Transcript issuance</a></p>{% endif %}<p><a href="{% url 'evaluations' %}">Course evaluations</a></p>{% endif %}{% if not portal_preference or portal_preference.show_courses %}<h2>My courses</h2><div class="cards">{% for c in courses %}<article><small>{{ c.term }} · {{ c.credits }} credits</small><h3><a href="{% url 'course' c.pk %}">{{ c }}</a></h3><p>{% if c.instructor == user %}Instructor{% else %}Student{% endif %}</p></article>{% empty %}<p>No courses assigned yet. Contact your registrar.</p>{% endfor %}</div>{% endif %}{% endblock %}
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Dashboard · {{ institution_short_name }}{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{% static 'ftbi/learning.css' %}">{% endblock %}
+{% block content %}
+<div class="learning-home" data-page="dashboard">
+  <div class="learning-hero">
+    <h1>Welcome, {{ user.get_full_name|default:user.username }}</h1>
+    {% if not portal_preference or portal_preference.show_courses %}
+      {% with total=courses|length %}
+        {% if total %}<p>{{ total }} course{{ total|pluralize }} in your workspace</p>{% endif %}
+      {% endwith %}
+    {% endif %}
+  </div>
+
+  <div class="learning-columns learning-columns--split">
+    {% if not portal_preference or portal_preference.show_courses %}
+      <section class="learning-section" aria-labelledby="my-courses">
+        <div class="learning-heading">
+          <h2 id="my-courses">My courses</h2>
+          {% if not portal_preference or portal_preference.show_services %}
+            <a href="{% url 'catalog' %}">Browse catalog <span aria-hidden="true">↗</span></a>
+          {% endif %}
+        </div>
+        <div class="learning-course-grid">
+          {% for c in courses %}
+            <article class="learning-course-card">
+              <h3>
+                <a class="learning-course-link" href="{% url 'course' c.pk %}">
+                  <span class="learning-course-code">{{ c.code }}</span>
+                  <span>{{ c.title }}</span>
+                </a>
+              </h3>
+              <p class="learning-course-meta">{{ c.term }} · Section {{ c.section }} · {{ c.credits }} credit{{ c.credits|pluralize }}</p>
+              <div class="learning-course-footer">
+                <span class="learning-pill">{% if c.instructor == user %}Instructor{% else %}Student{% endif %}</span>
+                <span class="learning-course-arrow" aria-hidden="true">→</span>
+              </div>
+            </article>
+          {% empty %}
+            <div class="learning-empty">
+              <p>No courses assigned yet. Contact your registrar.</p>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    {% if not portal_preference or portal_preference.show_services %}
+      <section class="learning-section" aria-labelledby="quick-links">
+        <div class="learning-heading"><h2 id="quick-links">Quick links</h2></div>
+        <ul class="learning-link-list" role="list">
+          <li><a href="{% url 'quizzes' %}">Quizzes and exams <span aria-hidden="true">→</span></a></li>
+          <li><a href="{% url 'inbox' %}">Messages <span aria-hidden="true">→</span></a></li>
+          {% if portal_preference and not portal_preference.show_courses %}
+            <li><a href="{% url 'catalog' %}">Course registration <span aria-hidden="true">→</span></a></li>
+          {% endif %}
+          <li><a href="{% url 'student_record' %}">Academic record <span aria-hidden="true">→</span></a></li>
+          <li><a href="{% url 'student_services' %}">Student services <span aria-hidden="true">→</span></a></li>
+          <li><a href="{% url 'admissions' %}">Admissions <span aria-hidden="true">→</span></a></li>
+          <li><a href="{% url 'evaluations' %}">Course evaluations <span aria-hidden="true">→</span></a></li>
+          {% if perms.academics.view_studentprofile and perms.academics.view_enrollment and perms.academics.view_application %}
+            <li><a href="{% url 'reports' %}">Reports <span aria-hidden="true">→</span></a></li>
+          {% endif %}
+          {% if perms.academics.add_issuedtranscript and perms.academics.change_transcriptrequest %}
+            <li><a href="{% url 'transcript_queue' %}">Transcript issuance <span aria-hidden="true">→</span></a></li>
+          {% endif %}
+        </ul>
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
