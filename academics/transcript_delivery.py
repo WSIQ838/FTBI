@@ -40,7 +40,10 @@ class TranscriptDelivery(models.Model):
 
 def delivery_enabled():
     if not settings.FTBI_TRANSCRIPT_DELIVERY_ENABLED: return False
-    origin=urlsplit(settings.FTBI_TRANSCRIPT_DELIVERY_ORIGIN)
+    try:
+        origin=urlsplit(settings.FTBI_TRANSCRIPT_DELIVERY_ORIGIN)
+    except ValueError:
+        return False
     return bool(settings.SMTP_CONFIGURED and settings.FTBI_TRANSCRIPT_DELIVERY_APPROVAL_REFERENCE.strip()
         and origin.scheme=="https" and origin.hostname and not (origin.username or origin.password or origin.path or origin.query or origin.fragment))
 
