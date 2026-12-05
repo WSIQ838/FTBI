@@ -1,5 +1,7 @@
 """Permission-scoped aggregates and actions for the staff dashboard."""
 
+from datetime import timedelta
+
 from django.db.models import Count, Sum
 from django.urls import reverse
 from django.utils import timezone
@@ -13,11 +15,13 @@ from .registrar import StudentProfile
 from .services import LedgerEntry
 
 
-def staff_overview(user, period=""):
+def staff_overview(user, period="", agenda="now"):
     if not user.is_staff:
         return None
 
     today = timezone.localdate()
+    agenda = agenda if agenda in {"past", "next"} else "now"
+    agenda_day = today + timedelta(days={"past": -1, "now": 0, "next": 1}[agenda])
     term_url = None
     term = None
     terms = []
@@ -48,6 +52,7 @@ def staff_overview(user, period=""):
         })
     if user.has_perm("academics.change_application"):
         metrics.append({
+            "key": "admissions",
             "label": "Applications to review",
             "value": reviewable(user).filter(status="pending").count(),
             "url": reverse("admission_review"),
@@ -85,13 +90,17 @@ def staff_overview(user, period=""):
         {"label": label, "url": reverse(route)}
         for label, route, permissions in shortcut_routes if user.has_perms(permissions)
     ]
+    events = visible_campus_events(user)
     return {
         "term": term,
         "terms": terms,
         "selected_term": selected_term,
         "term_url": term_url,
         "metrics": metrics,
-        "events": visible_campus_events(user).filter(ends__gte=timezone.now()).order_by("starts", "pk")[:5],
+        "events": events.filter(ends__gte=timezone.now()).order_by("starts", "pk")[:5],
+        "agenda_mode": agenda,
+        "agenda_day": agenda_day,
+        "day_events": events.filter(starts__date__lte=agenda_day, ends__date__gte=agenda_day).order_by("starts", "pk")[:8] if user.is_superuser else [],
         "agenda_url": reverse("campus_calendar"),
         "finance": finance,
         "shortcuts": shortcuts or [{"label": "Workspaces", "url": reverse("workspaces")}],

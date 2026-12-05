@@ -15,14 +15,17 @@
     </style>
   {% endif %}
   {% block page_styles %}{% endblock %}
+  {% if user.is_staff and user.is_superuser %}<link rel="stylesheet" href="{% static 'ftbi/owner-shell.css' %}">{% endif %}
   {% if user.is_authenticated %}<script src="{% static 'ftbi/navigation.js' %}" defer></script>{% endif %}
 </head>
-<body>
+<body{% if user.is_staff and user.is_superuser %} class="owner-shell"{% endif %}>
   <a class="skip" href="#main" tabindex="0">Skip to content</a>
   <header class="site-header">
     <a class="brand" href="{% url 'dashboard' %}">
       {% if branding.logo_type %}
         <img class="institution-logo" src="{% url 'institution_logo' %}?v={{ branding.updated|date:'U' }}" alt="">
+      {% elif user.is_staff and user.is_superuser %}
+        <img class="institution-logo" src="{% static 'ftbi/facultad-owner-mark.png' %}" alt="">
       {% else %}
         <span class="mark" aria-hidden="true">{{ institution_short_name|slice:":1" }}</span>
       {% endif %}

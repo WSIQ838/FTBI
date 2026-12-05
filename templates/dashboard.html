@@ -7,7 +7,9 @@
 {% endblock %}
 {% block content %}
 <div class="learning-home" data-page="dashboard">
-  {% if staff_overview %}
+  {% if user.is_staff and user.is_superuser and staff_overview %}
+    {% include "portal/owner_dashboard.html" %}
+  {% elif staff_overview %}
     <div class="staff-overview">
       <div class="staff-overview-heading">
         <div>
