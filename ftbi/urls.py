@@ -5,11 +5,17 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import path
 from academics import views
+from academics import class_roster_views
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("login/", LimitedLoginView.as_view(), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("", views.dashboard, name="dashboard"),
+    path("classes/", class_roster_views.roster_list, name="class_roster_list"),
+    path("classes/new/<int:term_pk>/<str:kind>/", class_roster_views.roster_create, name="class_roster_create"),
+    path("classes/<int:pk>/", class_roster_views.roster_detail, name="class_roster_detail"),
+    path("classes/<int:pk>/edit/", class_roster_views.roster_edit, name="class_roster_edit"),
+    path("classes/<int:pk>/archive/", class_roster_views.roster_archive, name="class_roster_archive"),
     path("courses/<int:pk>/", views.course, name="course"),
     path("assignments/<int:pk>/submit/", views.submit, name="submit"),
     path("submissions/<int:pk>/grade/", views.grade, name="grade"),

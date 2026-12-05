@@ -11,7 +11,7 @@
     <div id="portal-nav-links">
       {% if user.is_superuser and user.is_staff %}
         {% include "portal/nav_link.html" with nav_name="campus_calendar" nav_label="Calendar" nav_keywords="schedule events dates" %}
-        {% include "portal/nav_link.html" with nav_name="admin:academics_course_changelist" nav_label="Classes" nav_keywords="courses manage sections" %}
+        {% include "portal/nav_link.html" with nav_name="class_roster_list" nav_label="Classes" nav_keywords="course rosters" %}
         {% include "portal/nav_link.html" with nav_name="admin:academics_studentprofile_changelist" nav_label="Students" nav_keywords="student registry" %}
         {% include "portal/nav_link.html" with nav_name="final_grade_queue" nav_label="Grading" nav_keywords="final grades" %}
         {% include "portal/nav_link.html" with nav_name="finance" nav_label="Fees and invoicing" nav_keywords="finance billing payments" %}
@@ -21,6 +21,9 @@
       {% else %}
         {% include "portal/nav_link.html" with nav_name="campus_calendar" nav_label="Campus calendar" nav_keywords="schedule events dates" %}
         {% include "portal/nav_link.html" with nav_name="inbox" nav_label="Messages" %}
+        {% if perms.academics.view_classroster %}
+          {% include "portal/nav_link.html" with nav_name="class_roster_list" nav_label="Classes" nav_keywords="course rosters" %}
+        {% endif %}
       {% endif %}
       {% include "portal/nav_link.html" with nav_name="workspaces" nav_label="Workspaces" %}
       {% include "portal/nav_link.html" with nav_name="search" nav_label="Search" %}
@@ -53,6 +56,9 @@
       <details class="portal-nav-group">
         <summary>Learning</summary>
         <div class="portal-nav-group-links">
+          {% if user.is_staff and user.is_superuser %}
+            {% include "portal/nav_link.html" with nav_name="admin:academics_course_changelist" nav_label="Manage courses" nav_keywords="curriculum course sections" %}
+          {% endif %}
           {% include "portal/nav_link.html" with nav_name="catalog" nav_label="Course registration" nav_keywords="classes catalog enrollment enroll" %}
           {% include "portal/nav_link.html" with nav_name="quizzes" nav_label="Assessments" nav_keywords="quizzes tests exams" %}
           {% include "portal/nav_link.html" with nav_name="evaluations" nav_label="Course evaluations" %}

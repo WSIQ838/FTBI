@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if creating %}Create Class Roster{% else %}Edit Class Roster{% endif %} · {{ institution_short_name }}{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{% static 'ftbi/class-rosters.css' %}">{% endblock %}
+{% block content %}
+<a href="{% url 'class_roster_list' %}">Classes</a>
+<section class="roster-editor">
+  <h1>{% if creating %}Create Class Roster{% else %}Edit Class Roster{% endif %}</h1>
+  <p>{{ roster.get_kind_display }} · {{ roster.term }}</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="portal-actions">
+      <button type="submit">Save</button>
+      {% if creating %}<a href="{% url 'class_roster_list' %}">Cancel</a>{% else %}<a href="{% url 'class_roster_detail' roster.pk %}">Cancel</a>{% endif %}
+    </div>
+  </form>
+</section>
+{% endblock %}

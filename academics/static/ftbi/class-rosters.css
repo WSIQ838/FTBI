@@ -1,0 +1,22 @@
+.roster-page-title { margin-bottom: 16px; font: 700 1.1rem/1.35 system-ui, sans-serif; }
+.roster-panel { margin: 0; }
+.roster-toolbar { display: flex; align-items: start; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.roster-toolbar h1, .roster-toolbar h2 { margin: 0; }
+.roster-create { position: relative; }
+.roster-create summary { padding: 7px 11px; background: var(--button); color: #fff; border-radius: 6px; cursor: pointer; }
+.roster-create > div { position: absolute; right: 0; z-index: 2; width: max-content; padding: 5px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); box-shadow: var(--shadow); }
+.roster-create a { display: block; padding: 7px 9px; }
+.roster-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 16px 0; }
+.roster-filters > div { min-width: 0; flex: 1 1 140px; }
+.roster-filters label { font-size: .85rem; }
+.roster-filters input:not([type="checkbox"]), .roster-filters select { min-height: 38px; padding: 6px 8px; }
+.roster-filters .roster-archived { flex: 0 1 auto; padding: 7px 0; }
+.roster-table { min-width: 620px; font-size: .875rem; }
+.roster-table thead th { background: var(--soft); }
+.roster-table tbody th { background: transparent; }
+.roster-pagination { margin-top: 14px; }
+.roster-editor { max-width: 760px; margin-inline: auto; }
+.roster-editor select[multiple] { min-height: 130px; }
+.roster-editor legend, .roster-editor label { font-weight: 650; }
+.roster-editor fieldset { margin-block: 16px; border: 1px solid var(--line); border-radius: 8px; }
+.roster-items { padding-left: 20px; }
