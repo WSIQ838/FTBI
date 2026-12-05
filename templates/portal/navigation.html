@@ -1,15 +1,31 @@
 <aside class="portal-sidebar">
   <nav class="portal-nav" aria-label="Main navigation">
     <div class="portal-nav-top">
-      {% include "portal/nav_link.html" with nav_name="dashboard" nav_label="Dashboard" %}
+      {% if user.is_superuser and user.is_staff %}
+        {% include "portal/nav_link.html" with nav_name="dashboard" nav_label="Home" nav_keywords="dashboard" %}
+      {% else %}
+        {% include "portal/nav_link.html" with nav_name="dashboard" nav_label="Dashboard" %}
+      {% endif %}
       <button type="button" class="portal-menu-toggle secondary" aria-expanded="false" aria-controls="portal-nav-links" hidden>Menu</button>
     </div>
     <div id="portal-nav-links">
-      {% include "portal/nav_link.html" with nav_name="campus_calendar" nav_label="Campus calendar" nav_keywords="schedule events dates" %}
+      {% if user.is_superuser and user.is_staff %}
+        {% include "portal/nav_link.html" with nav_name="campus_calendar" nav_label="Calendar" nav_keywords="schedule events dates" %}
+        {% include "portal/nav_link.html" with nav_name="admin:academics_course_changelist" nav_label="Classes" nav_keywords="courses manage sections" %}
+        {% include "portal/nav_link.html" with nav_name="admin:academics_studentprofile_changelist" nav_label="Students" nav_keywords="student registry" %}
+        {% include "portal/nav_link.html" with nav_name="final_grade_queue" nav_label="Grading" nav_keywords="final grades" %}
+        {% include "portal/nav_link.html" with nav_name="finance" nav_label="Fees and invoicing" nav_keywords="finance billing payments" %}
+        {% include "portal/nav_link.html" with nav_name="admission_review" nav_label="Admissions and forms" nav_keywords="admissions review" %}
+        {% include "portal/nav_link.html" with nav_name="inbox" nav_label="Communication" nav_keywords="messages inbox" %}
+        {% include "portal/nav_link.html" with nav_name="reports" nav_label="Reports" nav_keywords="institutional reports" %}
+      {% else %}
+        {% include "portal/nav_link.html" with nav_name="campus_calendar" nav_label="Campus calendar" nav_keywords="schedule events dates" %}
+        {% include "portal/nav_link.html" with nav_name="inbox" nav_label="Messages" %}
+      {% endif %}
       {% include "portal/nav_link.html" with nav_name="workspaces" nav_label="Workspaces" %}
       {% include "portal/nav_link.html" with nav_name="search" nav_label="Search" %}
-      {% include "portal/nav_link.html" with nav_name="inbox" nav_label="Messages" %}
       {% include "portal/nav_link.html" with nav_name="notifications" nav_label="Notifications" %}
+      {% if not user.is_superuser or not user.is_staff %}
       {% if user.is_staff and perms.academics.view_course or user.is_staff and perms.academics.change_course or user.is_staff and perms.academics.view_studentprofile or user.is_staff and perms.academics.change_studentprofile or user.is_staff and perms.academics.view_finalgrade and perms.academics.view_enrollment or user.is_staff and perms.academics.view_invoice or perms.academics.change_application or perms.academics.view_studentprofile and perms.academics.view_enrollment and perms.academics.view_application %}
         <div class="portal-nav-operations" role="group" aria-labelledby="operations-navigation">
           <p class="portal-nav-label" id="operations-navigation">Campus operations</p>
@@ -32,6 +48,7 @@
             {% include "portal/nav_link.html" with nav_name="reports" nav_label="Institutional reports" %}
           {% endif %}
         </div>
+      {% endif %}
       {% endif %}
       <details class="portal-nav-group">
         <summary>Learning</summary>

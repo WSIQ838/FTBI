@@ -1,7 +1,9 @@
 from decimal import Decimal
+from datetime import date, datetime, time, timedelta
 from django import forms
 from django.contrib.auth.decorators import login_required,permission_required
 from django.db import transaction,IntegrityError
+from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404,render,redirect
 from django.utils import timezone
@@ -10,7 +12,9 @@ from .campus_operations import CampusTransfer,CampusBudget,CampusBudgetRequest,v
 from .institutional_reporting import Campus
 from .registrar import StudentProfile
 from .operations import AuditEvent
+from .services import CalendarEvent
 from .notification_models import notify
+from .views import visible_courses
 
 
 class TransferForm(forms.Form):
@@ -26,7 +30,44 @@ class ReviewForm(forms.Form):
 
 @login_required
 def calendar(request):
-    return render(request,"campus_calendar.html",{"events":visible_campus_events(request.user).order_by("starts","pk")[:1000]})
+    today = timezone.localdate()
+    try:
+        anchor = date.fromisoformat(request.GET.get("date", ""))
+    except ValueError:
+        anchor = today
+    if not 1900 <= anchor.year <= 9998:
+        anchor = today
+    mode = request.GET.get("view", "week")
+    if mode == "day":
+        start = anchor
+        end = start + timedelta(days=1)
+    elif mode == "month":
+        start = anchor.replace(day=1)
+        end = (start + timedelta(days=32)).replace(day=1)
+    else:
+        mode = "week"
+        start = anchor - timedelta(days=anchor.weekday())
+        end = start + timedelta(days=7)
+
+    lower = timezone.make_aware(datetime.combine(start, time.min))
+    upper = timezone.make_aware(datetime.combine(end, time.min))
+    period = Q(starts__lt=upper, ends__gt=lower)
+    campus_events = visible_campus_events(request.user).filter(period).order_by("starts", "pk")[:1000]
+    course_events = CalendarEvent.objects.filter(
+        period, Q(course__isnull=True) | Q(course__in=visible_courses(request.user)), published=True,
+    ).select_related("course").order_by("starts", "pk")[:1000]
+    events = sorted([*campus_events, *course_events], key=lambda event: event.starts)
+    days = []
+    for offset in range((end - start).days):
+        day = start + timedelta(days=offset)
+        day_start = timezone.make_aware(datetime.combine(day, time.min))
+        day_end = timezone.make_aware(datetime.combine(day + timedelta(days=1), time.min))
+        days.append({"date": day, "events": [event for event in events if event.starts < day_end and event.ends > day_start]})
+    return render(request, "campus_calendar.html", {
+        "days": days, "anchor": anchor, "today": today, "mode": mode, "start": start,
+        "last_day": end - timedelta(days=1), "previous": start - timedelta(days=1), "next": end,
+        "offset_days": range(start.weekday()) if mode == "month" else (),
+    })
 
 
 @login_required

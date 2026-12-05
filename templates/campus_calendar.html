@@ -1,1 +1,48 @@
-{% extends "base.html" %}{% block content %}<h1>Campus calendar</h1><p>Published events for your student campus and accessible course campuses. Calendar administrators can view all active campuses.</p><ul>{% for event in events %}<li>{{ event.campus }} — {{ event.title }}: {{ event.starts }} to {{ event.ends }}{% if event.location %} — {{ event.location }}{% endif %}</li>{% empty %}<li>No published campus events are available.</li>{% endfor %}</ul><a href="{% url 'calendar_export' %}">Download my academic calendar</a>{% endblock %}
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Calendar · {{ institution_short_name }}{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{% static 'ftbi/calendar.css' %}">{% endblock %}
+{% block content %}
+  <div class="portal-page-heading">
+    <div><h1>Calendar</h1><p>Campus events and course schedules you can access.</p></div>
+    <div class="portal-actions">
+      {% if user.is_staff and perms.academics.add_campusevent %}<a class="portal-action" href="{% url 'admin:academics_campusevent_add' %}">Add campus event</a>{% endif %}
+      <a class="portal-action" href="{% url 'calendar_export' %}">Download calendar</a>
+    </div>
+  </div>
+  <section class="calendar-panel" aria-labelledby="calendar-period">
+    <div class="calendar-toolbar">
+      <nav class="portal-actions" aria-label="Calendar dates">
+        <a class="portal-action" href="?view={{ mode }}&amp;date={{ previous|date:'Y-m-d' }}">Previous</a>
+        <a class="portal-action" href="?view={{ mode }}&amp;date={{ today|date:'Y-m-d' }}">Today</a>
+        <a class="portal-action" href="?view={{ mode }}&amp;date={{ next|date:'Y-m-d' }}">Next</a>
+      </nav>
+      <h2 id="calendar-period">
+        {% if mode == "month" %}{{ start|date:"F Y" }}{% elif mode == "day" %}{{ start|date:"l, F j, Y" }}{% else %}{{ start|date:"M j" }} – {{ last_day|date:"M j, Y" }}{% endif %}
+      </h2>
+      <nav class="calendar-modes" aria-label="Calendar view">
+        <a href="?view=day&amp;date={{ anchor|date:'Y-m-d' }}"{% if mode == "day" %} aria-current="page"{% endif %}>Day</a>
+        <a href="?view=week&amp;date={{ anchor|date:'Y-m-d' }}"{% if mode == "week" %} aria-current="page"{% endif %}>Week</a>
+        <a href="?view=month&amp;date={{ anchor|date:'Y-m-d' }}"{% if mode == "month" %} aria-current="page"{% endif %}>Month</a>
+      </nav>
+    </div>
+    <ol class="calendar-grid calendar-grid--{{ mode }}" role="list">
+      {% for offset in offset_days %}<li class="calendar-grid-offset" aria-hidden="true"></li>{% endfor %}
+      {% for day in days %}
+        <li class="calendar-day{% if day.date == today %} calendar-day--today{% endif %}">
+          <h3><time datetime="{{ day.date|date:'Y-m-d' }}"{% if day.date == today %} aria-current="date"{% endif %}>{{ day.date|date:"D, M j" }}</time></h3>
+          <ul class="calendar-events" role="list">
+            {% for event in day.events %}
+              <li>
+                <strong>{{ event.title }}</strong>
+                <span>{% if event.starts|date:"Y-m-d" == day.date|date:"Y-m-d" %}{{ event.starts|time:"g:i a" }}{% else %}Ongoing{% endif %}</span>
+                {% if event.campus %}<span>{{ event.campus.name }}</span>{% elif event.course %}<span>{{ event.course }}</span>{% endif %}
+                {% if event.location %}<span>{{ event.location }}</span>{% endif %}
+              </li>
+            {% empty %}<li class="portal-empty">No events</li>{% endfor %}
+          </ul>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+{% endblock %}
