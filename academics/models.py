@@ -172,3 +172,4 @@ from .lti import LTITool,LTIResource,LTILoginRequest
 from .course_media import CourseMedia
 
 from .xapi import XAPIStatement
+from .class_rosters import ClassRoster, ClassRosterTag

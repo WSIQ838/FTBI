@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ roster.name }} · {{ institution_short_name }}{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{% static 'ftbi/class-rosters.css' %}">{% endblock %}
+{% block content %}
+<a href="{% url 'class_roster_list' %}">Classes</a>
+<section>
+  <div class="roster-toolbar">
+    <div>
+      <h1>{{ roster.name }}</h1>
+      <p>{{ roster.get_kind_display }} · {{ roster.term }} · {{ roster.get_attendance_display }}</p>
+      {% if roster.archived %}<p class="portal-badge">Archived</p>{% endif %}
+    </div>
+    {% if not roster.archived %}
+      <div class="portal-actions">
+        {% if perms.academics.change_classroster and perms.academics.view_course and perms.academics.view_program and perms.academics.view_studentprofile %}
+          <a class="portal-action" href="{% url 'class_roster_edit' roster.pk %}">Edit roster</a>
+        {% endif %}
+        {% if perms.academics.change_classroster %}
+          <details class="portal-disclosure">
+            <summary>Archive roster</summary>
+            <p>Archived rosters are hidden from the active class list.</p>
+            <form method="post" action="{% url 'class_roster_archive' roster.pk %}">{% csrf_token %}<button type="submit" class="secondary">Confirm archive</button></form>
+          </details>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% if courses != None or students != None %}
+  <div class="portal-result-grid">
+    {% if courses != None %}
+      <section><h2>Courses</h2><ul class="roster-items">{% for course in courses %}
+        <li>{{ course }}</li>
+      {% empty %}<li>No courses assigned.</li>{% endfor %}</ul></section>
+    {% endif %}
+    {% if students != None %}
+      <section><h2>Students</h2><ul class="roster-items">{% for student in students %}
+        <li>{{ student }}</li>
+      {% empty %}<li>No students assigned.</li>{% endfor %}</ul></section>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

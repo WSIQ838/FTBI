@@ -9,6 +9,7 @@ from django.utils import timezone
 from .admissions_support import reviewable
 from .billing import Invoice
 from .campus_operations import visible_campus_events
+from .class_rosters import ClassRoster
 from .models import Course, Term
 from .payments import PaymentRequest
 from .registrar import StudentProfile
@@ -33,6 +34,14 @@ def staff_overview(user, period="", agenda="now"):
         term_url = reverse("admin:academics_term_changelist")
 
     metrics = []
+    if user.is_superuser and user.has_perm("academics.view_classroster"):
+        rosters = ClassRoster.objects.filter(archived=False)
+        term_query = {"term": term.pk} if term else None
+        if term:
+            rosters = rosters.filter(term=term)
+        metrics.append({
+            "label": "Classes", "value": rosters.count(), "url": reverse("class_roster_list", query=term_query),
+        })
     if user.has_perm("academics.view_course"):
         courses = Course.objects.filter(term=term) if term else Course.objects.all()
         counts = courses.aggregate(sections=Count("pk"), instructors=Count("instructor", distinct=True))
